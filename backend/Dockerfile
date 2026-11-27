@@ -7,7 +7,7 @@ COPY app/package.json app/package-lock.json ./
 RUN npm ci
 COPY app/ ./
 # GEEN EXPO_PUBLIC_API_URL: de webversie gebruikt dezelfde origin als waar ze geserveerd wordt.
-RUN node --test src/core/model.test.ts \
+RUN node --test src/core/*.test.ts \
  && npx tsc --noEmit \
  && npx expo export --platform web
 
