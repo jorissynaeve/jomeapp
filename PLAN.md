@@ -53,6 +53,7 @@ Jenkinsfile test -> web-build -> deploy
 
 ## Items bewerken
 
+- **Verwijderen kan enkel in het bewerkformulier** ("Item verwijderen", rood, linksonder), niet meer met een kruisje per item: dat raakte je te snel per ongeluk. Bovenaan de doorstreepte items staat een rode knop **Verwijder alle doorstreepte items**, met een bevestiging vooraf (met het aantal). Verwijderen blijft een markering (tombstone) op de server, geen harde delete.
 - Per item een potloodicoon: de rij wordt een formulier met de tekst en een aantal. Het aantal heeft **–** en **+** voor gewone getallen (leeg = geen aantal getoond, 2 -> 1 maakt het weer leeg, maximum 999); bij vrije tekst zoals "500 g" worden de knoppen uitgeschakeld en typ je het gewoon. Werkt ook offline (via de wachtrij) en komt bij de partner aan. Logica: `core/qty.ts` met tests; scherm: `screens/ItemEdit.tsx`.
 - Getest in de browser: bewerken van naam en aantal, aankomst op de server en zichtbaar voor de partner, min naar leeg, en uitschakelen van de knoppen bij vrije tekst. Niet getest: op een echte telefoon (grootte van de aanraakdoelen: de knoppen zijn 48 px).
 

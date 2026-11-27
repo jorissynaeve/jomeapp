@@ -6,7 +6,7 @@ import { updateItem } from "../sync";
 import { s, type Theme } from "../ui/shared";
 
 /** Een itemrij als formulier: tekst aanpassen en het aantal met – en + (of vrije tekst, bv. "500 g"). */
-export function ItemEditRow({ t, item, onDone }: { t: Theme; item: Rec; onDone: () => void }) {
+export function ItemEditRow({ t, item, onDone, onDelete }: { t: Theme; item: Rec; onDone: () => void; onDelete: () => void }) {
   const [name, setName] = useState(String(item.name ?? ""));
   const [qty, setQty] = useState(String(item.qty ?? ""));
   const [err, setErr] = useState("");
@@ -51,7 +51,11 @@ export function ItemEditRow({ t, item, onDone }: { t: Theme; item: Rec; onDone: 
         </View>
       </View>
       {!!err && <Text style={{ color: t.danger }}>{err}</Text>}
-      <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        {/* Verwijderen kan enkel hier: twee bewuste tikken in plaats van een kruisje dat je per ongeluk raakt */}
+        <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel={`Verwijder ${String(item.name)}`} style={{ height: 44, justifyContent: "center", marginRight: "auto" }}>
+          <Text style={{ color: t.danger, fontSize: 15 }}>Item verwijderen</Text>
+        </Pressable>
         <Pressable onPress={onDone} style={{ paddingHorizontal: 16, height: 44, justifyContent: "center" }}>
           <Text style={{ color: t.sub, fontSize: 16 }}>Annuleren</Text>
         </Pressable>

@@ -256,11 +256,6 @@ function ListScreen({ t, listId, onBack }: { t: Theme; listId: string; onBack: (
     <KeyboardAvoidingView style={[s.fill, { padding: 16 }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={s.rowBetween}>
         <Pressable onPress={onBack} hitSlop={12}><Text style={{ color: t.link, fontSize: 16 }}>‹ Lijsten</Text></Pressable>
-        {done.length > 0 && (
-          <Pressable onPress={() => confirm("Afgevinkte wissen", `${done.length} afgevinkte items verwijderen?`, () => clearChecked(listId))}>
-            <Text style={{ color: t.sub }}>Afgevinkte wissen</Text>
-          </Pressable>
-        )}
       </View>
       <Text style={[s.h1, { color: t.text }]}>{String(list?.name ?? "")}</Text>
 
@@ -280,9 +275,18 @@ function ListScreen({ t, listId, onBack }: { t: Theme; listId: string; onBack: (
         ListEmptyComponent={<Text style={{ color: t.sub, marginTop: 24 }}>Lijst is leeg.</Text>}
         renderItem={({ item }) =>
           "header" in item ? (
-            <Text style={{ color: t.sub, marginTop: 16, marginBottom: 4 }}>{String(item.header)}</Text>
+            <View style={{ marginTop: 16, marginBottom: 8, gap: 10 }}>
+              <Text style={{ color: t.sub }}>{String(item.header)}</Text>
+              <Pressable
+                onPress={() => confirm("Doorstreepte items verwijderen", `${done.length} doorstreepte item${done.length === 1 ? "" : "s"} definitief verwijderen?`, () => clearChecked(listId))}
+                accessibilityRole="button"
+                style={{ height: 46, borderRadius: 12, borderWidth: 1, borderColor: t.danger, alignItems: "center", justifyContent: "center" }}
+              >
+                <Text style={{ color: t.danger, fontSize: 15, fontWeight: "600" }}>Verwijder alle doorstreepte items</Text>
+              </Pressable>
+            </View>
           ) : editingId === item.id ? (
-            <ItemEditRow t={t} item={item} onDone={() => setEditingId(null)} />
+            <ItemEditRow t={t} item={item} onDone={() => setEditingId(null)} onDelete={() => { deleteItem(item.id); setEditingId(null); }} />
           ) : (
             <View style={[s.row, { backgroundColor: t.card, borderColor: t.line }]}>
               <Pressable style={[s.row0, s.fill]} onPress={() => toggleItem(item.id, !item.checked)}>
@@ -296,7 +300,6 @@ function ListScreen({ t, listId, onBack }: { t: Theme; listId: string; onBack: (
               <Pressable hitSlop={10} onPress={() => setEditingId(item.id)} accessibilityRole="button" accessibilityLabel={`Bewerk ${String(item.name)}`} style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
                 <Icon name="edit" size={20} color={t.sub} />
               </Pressable>
-              <Pressable hitSlop={10} onPress={() => deleteItem(item.id)} accessibilityRole="button" accessibilityLabel={`Verwijder ${String(item.name)}`}><Text style={{ color: t.sub, fontSize: 18 }}>✕</Text></Pressable>
             </View>
           )
         }
