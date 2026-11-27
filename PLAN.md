@@ -51,6 +51,11 @@ Jenkinsfile test -> web-build -> deploy
 - **Getest:** 28 unit-tests (o.a. winkel zoeken, suggesties, kleurcontrast, laatst gebruikt), 12 serverregeltests voor catalogus en kaartlogo's (`scripts/test-stores.mjs`), en in de browser: startscherm, kaartenraster met logo's en letters, grote weergave, formulier met suggestie, boodschappenlijst in het donker thema. **Niet getest:** een eigen logo kiezen via de knop (de bestandskiezer van de browser), camera-scannen, alles op een echte telefoon.
 - **Bekend:** brede woordlogo's (bv. Delhaize Group) blijven klein in de vierkante badge. Een eigen logo of een zuiverder logo in de catalogus helpt.
 
+## Items bewerken
+
+- Per item een potloodicoon: de rij wordt een formulier met de tekst en een aantal. Het aantal heeft **–** en **+** voor gewone getallen (leeg = geen aantal getoond, 2 -> 1 maakt het weer leeg, maximum 999); bij vrije tekst zoals "500 g" worden de knoppen uitgeschakeld en typ je het gewoon. Werkt ook offline (via de wachtrij) en komt bij de partner aan. Logica: `core/qty.ts` met tests; scherm: `screens/ItemEdit.tsx`.
+- Getest in de browser: bewerken van naam en aantal, aankomst op de server en zichtbaar voor de partner, min naar leeg, en uitschakelen van de knoppen bij vrije tekst. Niet getest: op een echte telefoon (grootte van de aanraakdoelen: de knoppen zijn 48 px).
+
 ## Lokaal draaien
 
 ```bash

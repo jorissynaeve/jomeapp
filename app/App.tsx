@@ -8,6 +8,8 @@ import { openCount, sortedItems, visibleLists, type Rec } from "./src/core/model
 import { pb } from "./src/pb";
 import { CardEditor, CardView, CardsScreen } from "./src/screens/Cards";
 import { HomeScreen } from "./src/screens/Home";
+import { ItemEditRow } from "./src/screens/ItemEdit";
+import { Icon } from "./src/ui/Icon";
 import { hydrate, useStore } from "./src/store";
 import { confirm, s, useTheme, type Theme } from "./src/ui/shared";
 import {
@@ -240,6 +242,7 @@ function ListScreen({ t, listId, onBack }: { t: Theme; listId: string; onBack: (
   const list = data.lists[listId];
   const { open, done } = useMemo(() => sortedItems(data, listId), [data, listId]);
   const [text, setText] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const add = () => {
     if (!text.trim()) return;
@@ -278,6 +281,8 @@ function ListScreen({ t, listId, onBack }: { t: Theme; listId: string; onBack: (
         renderItem={({ item }) =>
           "header" in item ? (
             <Text style={{ color: t.sub, marginTop: 16, marginBottom: 4 }}>{String(item.header)}</Text>
+          ) : editingId === item.id ? (
+            <ItemEditRow t={t} item={item} onDone={() => setEditingId(null)} />
           ) : (
             <View style={[s.row, { backgroundColor: t.card, borderColor: t.line }]}>
               <Pressable style={[s.row0, s.fill]} onPress={() => toggleItem(item.id, !item.checked)}>
@@ -288,7 +293,10 @@ function ListScreen({ t, listId, onBack }: { t: Theme; listId: string; onBack: (
                   {String(item.name)}{item.qty ? `  ·  ${item.qty}` : ""}
                 </Text>
               </Pressable>
-              <Pressable hitSlop={10} onPress={() => deleteItem(item.id)}><Text style={{ color: t.sub, fontSize: 18 }}>✕</Text></Pressable>
+              <Pressable hitSlop={10} onPress={() => setEditingId(item.id)} accessibilityRole="button" accessibilityLabel={`Bewerk ${String(item.name)}`} style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
+                <Icon name="edit" size={20} color={t.sub} />
+              </Pressable>
+              <Pressable hitSlop={10} onPress={() => deleteItem(item.id)} accessibilityRole="button" accessibilityLabel={`Verwijder ${String(item.name)}`}><Text style={{ color: t.sub, fontSize: 18 }}>✕</Text></Pressable>
             </View>
           )
         }

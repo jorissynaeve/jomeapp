@@ -1,6 +1,6 @@
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-export type IconName = "cart" | "card" | "snow" | "calendar";
+export type IconName = "cart" | "card" | "snow" | "calendar" | "edit";
 
 /** Simpele lijn-pictogrammen (24x24), zelf getekend zodat er geen icoonbibliotheek nodig is. */
 export function Icon({ name, size = 28, color = "#fff" }: { name: IconName; size?: number; color?: string }) {
@@ -21,6 +21,7 @@ export function Icon({ name, size = 28, color = "#fff" }: { name: IconName; size
         </>
       )}
       {name === "snow" && <Path {...p} d="M12 2v20M3.5 7l17 10M3.5 17l17-10" />}
+      {name === "edit" && <Path {...p} d="M4 20h4L19.2 8.8a2.1 2.1 0 0 0-3-3L5 17v3zM14.5 7.5l3 3" />}
       {name === "calendar" && (
         <>
           <Rect {...p} x="3" y="5" width="18" height="16" rx="3" />

@@ -32,6 +32,9 @@ export const addItem = (listId: string, name: string, qty = "") =>
   });
 export const toggleItem = (id: string, checked: boolean) =>
   mutate("items", "update", id, { checked, checked_by: checked ? me() : "" });
+/** Tekst en/of aantal van een item aanpassen (werkt ook offline). */
+export const updateItem = (id: string, name: string, qty: string) =>
+  mutate("items", "update", id, { name: name.trim(), qty: qty.trim() });
 export const deleteItem = (id: string) => mutate("items", "update", id, { deleted: true });
 export const clearChecked = (listId: string) => {
   for (const i of Object.values(getSnapshot().data.items)) {
