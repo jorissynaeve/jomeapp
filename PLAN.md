@@ -29,6 +29,16 @@ Jenkinsfile test -> web-build -> deploy
 
 `backend/pb_migrations/1700000001_init_lists.js`. Gebruiker -> één `household`; alle regels vergelijken `@request.auth.household` met het huishouden van het record. Geen open registratie. Huishouden/gebruiker van een record kan niet gewijzigd worden. `backend/scripts/test-rules.mjs` controleert 16 gevallen (ook: item op een lijst van een ander huishouden is geweigerd).
 
+## Klantenkaarten (fase 2)
+
+- **Data:** collectie `cards` per huishouden (`name`, `number`, `format`, `color`, `note`, `deleted`), zelfde toegangsregels, tombstones en offline-wachtrij als lijsten. Beide partners delen alle kaarten.
+- **Formaten:** Code 128, EAN-13, EAN-8, UPC-A, Code 39, ITF, Codabar, QR en "enkel nummer" (voor kaarten waarvan de code niet te tekenen is). Ongeldig voor het gekozen type (bv. fout controlecijfer)? Dan wordt het als Code 128 getoond, met een melding.
+- **Tonen:** barcode/QR zelf getekend (SVG, `react-native-svg`) op een witte kaart met stille zone, met een geheel aantal pixels per module (scherpe randen), nummer eronder in grote letters, scherm blijft aan (Wake Lock, waar ondersteund).
+- **Scannen:** enkel in de webversie (PWA op iPhone en Android): camera via `getUserMedia` + ZXing (pure JS, werkt in Safari), beperkt tot de formaten die we kunnen tonen. De Android-APK toont voorlopig een uitleg; te doen als we de APK echt gebruiken (`expo-camera`).
+- **Getest:** `core/cards.test.ts` (rondtest: wat we tekenen leest ZXing weer terug, voor 7 formaten), 25 regeltests in `scripts/test-rules.mjs` (incl. kaarten), en in de browser: kaart aanmaken met validatie, QR-voorvertoning en kleur, bewaren, grote weergave, zoeken, en synchronisatie naar de partner. **Niet getest:** camera-scannen (op geen enkel toestel), schermhelderheid/Wake Lock op iPhone, en de scanner in een iOS-PWA op het beginscherm (bekend gevoelig; test vroeg).
+- **Klarna:** er is geen export van barcodes. Kaarten overnemen = opnieuw scannen met de camera, of het nummer typen, of een screenshot van de barcode (nog geen import uit afbeelding).
+- **Beveiliging:** het kaartnummer staat leesbaar in de database (SQLite). Onderweg is het versleuteld (HTTPS), op schijf niet; de back-up van `pb_data` bevat het dus ook. Voor 2 gebruikers aanvaardbaar; veldversleuteling is mogelijk als dat later nodig blijkt.
+
 ## Lokaal draaien
 
 ```bash

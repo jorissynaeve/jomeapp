@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ack, emptyState, enqueue, itemsOfList, mergeRemote, newId, openCount, sortedItems, visibleLists } from "./model.ts";
+import { ack, emptyState, enqueue, itemsOfList, mergeRemote, newId, openCount, sortedItems, visibleCards, visibleLists, type State } from "./model.ts";
 
 test("newId: 15 tekens a-z0-9", () => {
   for (let i = 0; i < 50; i++) assert.match(newId(), /^[a-z0-9]{15}$/);
@@ -72,4 +72,14 @@ test("tombstones (deleted) zijn onzichtbaar en tellen niet mee", () => {
 test("update van onbekend record maakt geen spookrecord", () => {
   const s = enqueue(emptyState(), { collection: "items", recordId: "nope", op: "update", data: { checked: true } }, "m1");
   assert.equal(s.items.nope, undefined);
+});
+
+test("kaarten: lokaal aanmaken, tombstone verbergt, oude opgeslagen staat zonder 'cards' crasht niet", () => {
+  let s = enqueue(emptyState(), { collection: "cards", recordId: "k1", op: "create", data: { name: "Colruyt", number: "123", format: "ean13" } }, "m1");
+  s = enqueue(s, { collection: "cards", recordId: "k2", op: "create", data: { name: "Albert Heijn", number: "9", format: "qr" } }, "m2");
+  assert.deepEqual(visibleCards(s).map((c) => c.id), ["k2", "k1"]);
+  s = enqueue(s, { collection: "cards", recordId: "k1", op: "update", data: { deleted: true } }, "m3");
+  assert.deepEqual(visibleCards(s).map((c) => c.id), ["k2"]);
+  const oud = { lists: {}, items: {}, outbox: [], lastSync: null } as unknown as State;
+  assert.deepEqual(visibleCards(oud), []);
 });

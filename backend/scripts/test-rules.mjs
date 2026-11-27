@@ -72,3 +72,27 @@ r = await call("/api/collections/lists/records");
 assert.equal(r.json.totalItems ?? 0, 0); ok("anoniem ziet niets");
 
 console.log(`\n${pass} controles geslaagd`);
+
+// ---- klantenkaarten ----------------------------------------------------------------------------
+r = await call("/api/collections/cards/records", { method: "POST", token: A.token,
+  body: { id: "cardid000000001", household: hhA, name: "Colruyt", number: "5449000000996", format: "ean13" } });
+assert.equal(r.status, 200); ok("A maakt kaart met client-id");
+r = await call("/api/collections/cards/records", { method: "POST", token: A.token,
+  body: { household: hhA, name: "Fout", number: "1", format: "bestaat-niet" } });
+assert.notEqual(r.status, 200); ok("ongeldig barcodetype geweigerd");
+r = await call("/api/collections/cards/records", { method: "POST", token: A.token,
+  body: { household: hhB, name: "Hack", number: "1", format: "qr" } });
+assert.notEqual(r.status, 200); ok("A kan geen kaart in vreemd huishouden maken");
+r = await call("/api/collections/cards/records", { token: B.token });
+assert.equal(r.json.totalItems, 1); ok("partner B ziet de kaart");
+r = await call("/api/collections/cards/records/cardid000000001", { method: "PATCH", token: B.token, body: { name: "Colruyt Xtra" } });
+assert.equal(r.status, 200); ok("partner B kan de kaart aanpassen");
+r = await call("/api/collections/cards/records", { token: C.token });
+assert.equal(r.json.totalItems, 0); ok("C ziet geen kaarten van A");
+r = await call("/api/collections/cards/records/cardid000000001", { method: "PATCH", token: C.token, body: { name: "x" } });
+assert.notEqual(r.status, 200); ok("C kan kaart van A niet wijzigen");
+r = await call("/api/collections/cards/records/cardid000000001", { method: "PATCH", token: A.token, body: { household: hhB } });
+assert.notEqual(r.status, 200); ok("household van kaart kan niet gewijzigd worden");
+r = await call("/api/collections/cards/records");
+assert.equal(r.json.totalItems ?? 0, 0); ok("anoniem ziet geen kaarten");
+console.log(`\n${pass} controles geslaagd (incl. kaarten)`);

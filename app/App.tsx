@@ -1,12 +1,14 @@
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
-  ActivityIndicator, Alert, BackHandler, FlatList, KeyboardAvoidingView, Platform, Pressable,
-  SafeAreaView, StyleSheet, Text, TextInput, View, useColorScheme,
+  ActivityIndicator, BackHandler, FlatList, KeyboardAvoidingView, Platform, Pressable,
+  SafeAreaView, Text, TextInput, View,
 } from "react-native";
 import { openCount, sortedItems, visibleLists, type Rec } from "./src/core/model";
 import { pb } from "./src/pb";
-import { getSnapshot, hydrate, subscribe, useStore } from "./src/store";
+import { CardEditor, CardView, CardsScreen } from "./src/screens/Cards";
+import { hydrate, useStore } from "./src/store";
+import { confirm, s, useTheme, type Theme } from "./src/ui/shared";
 import {
   addItem, addList, clearChecked, deleteItem, deleteList, join, login, logout, startSync, stopSync, syncNow, toggleItem,
 } from "./src/sync";
@@ -19,32 +21,6 @@ function useAuthValid(): boolean {
     () => pb.authStore.isValid,
   );
 }
-
-function confirm(title: string, message: string, onYes: () => void) {
-  if (Platform.OS === "web") {
-    if ((globalThis as any).confirm?.(`${title}\n${message}`)) onYes();
-  } else {
-    Alert.alert(title, message, [{ text: "Annuleer", style: "cancel" }, { text: "Verwijder", style: "destructive", onPress: onYes }]);
-  }
-}
-
-function useTheme() {
-  const dark = useColorScheme() === "dark";
-  return useMemo(
-    () => ({
-      bg: dark ? "#111418" : "#f5f6f8",
-      card: dark ? "#1c2128" : "#ffffff",
-      text: dark ? "#e8eaed" : "#14181d",
-      sub: dark ? "#9aa4af" : "#5f6b76",
-      line: dark ? "#2b323b" : "#e1e5ea",
-      accent: "#1a7f5a",
-      warn: "#b45309",
-      danger: "#c0392b",
-    }),
-    [dark],
-  );
-}
-type Theme = ReturnType<typeof useTheme>;
 
 // ---- root ------------------------------------------------------------------------------------
 export default function App() {
@@ -147,19 +123,55 @@ function LoginScreen({ t }: { t: Theme }) {
 }
 
 // ---- hoofd: lijsten of detail ------------------------------------------------------------------
-function Main({ t }: { t: Theme }) {
-  const [listId, setListId] = useState<string | null>(null);
+type CardNav = null | { mode: "view"; id: string } | { mode: "edit"; id: string | null };
 
+function Main({ t }: { t: Theme }) {
+  const [tab, setTab] = useState<"lists" | "cards">("lists");
+  const [listId, setListId] = useState<string | null>(null);
+  const [cardNav, setCardNav] = useState<CardNav>(null);
+
+  // Terug-knop (Android): één niveau omhoog.
+  const goBack = (): boolean => {
+    if (cardNav?.mode === "edit") { setCardNav(cardNav.id ? { mode: "view", id: cardNav.id } : null); return true; }
+    if (cardNav) { setCardNav(null); return true; }
+    if (listId) { setListId(null); return true; }
+    return false;
+  };
   useEffect(() => {
-    if (!listId) return;
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => { setListId(null); return true; });
+    if (!listId && !cardNav) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", goBack);
     return () => sub.remove();
-  }, [listId]);
+  });
+
+  const inDetail = tab === "lists" ? !!listId : !!cardNav;
 
   return (
     <View style={s.fill}>
       <SyncBanner t={t} />
-      {listId ? <ListScreen t={t} listId={listId} onBack={() => setListId(null)} /> : <ListsScreen t={t} onOpen={setListId} />}
+      <View style={s.fill}>
+        {tab === "lists" ? (
+          listId ? <ListScreen t={t} listId={listId} onBack={() => setListId(null)} /> : <ListsScreen t={t} onOpen={setListId} />
+        ) : cardNav?.mode === "edit" ? (
+          <CardEditor
+            t={t} id={cardNav.id}
+            onCancel={goBack}
+            onDone={(id) => setCardNav(id ? { mode: "view", id } : null)}
+          />
+        ) : cardNav?.mode === "view" ? (
+          <CardView t={t} id={cardNav.id} onBack={() => setCardNav(null)} onEdit={() => setCardNav({ mode: "edit", id: cardNav.id })} />
+        ) : (
+          <CardsScreen t={t} onOpen={(id) => setCardNav({ mode: "view", id })} onNew={() => setCardNav({ mode: "edit", id: null })} />
+        )}
+      </View>
+      {!inDetail && (
+        <View style={{ flexDirection: "row", borderTopWidth: 1, borderColor: t.line, backgroundColor: t.card }}>
+          {([["lists", "Lijsten"], ["cards", "Kaarten"]] as const).map(([id, label]) => (
+            <Pressable key={id} style={{ flex: 1, alignItems: "center", paddingVertical: 14 }} onPress={() => setTab(id)}>
+              <Text style={{ color: tab === id ? t.accent : t.sub, fontWeight: tab === id ? "700" : "400", fontSize: 16 }}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -290,20 +302,3 @@ function ListScreen({ t, listId, onBack }: { t: Theme; listId: string; onBack: (
   );
 }
 
-const s = StyleSheet.create({
-  fill: { flex: 1 },
-  center: { flex: 1, alignItems: "stretch", justifyContent: "center" },
-  h1: { fontSize: 28, fontWeight: "700", marginVertical: 12 },
-  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, height: 52, fontSize: 17, marginBottom: 12 },
-  btn: { height: 52, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  btnSq: { width: 52, height: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", marginLeft: 8 },
-  btnText: { color: "#fff", fontSize: 18, fontWeight: "600" },
-  addRow: { flexDirection: "row", marginBottom: 12 },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  row: { flexDirection: "row", alignItems: "center", minHeight: 58, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, marginBottom: 8, justifyContent: "space-between" },
-  row0: { flexDirection: "row", alignItems: "center", minHeight: 58 },
-  rowText: { fontSize: 18, flexShrink: 1 },
-  check: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, marginRight: 14, alignItems: "center", justifyContent: "center" },
-  banner: { paddingVertical: 8, paddingHorizontal: 16 },
-  bannerText: { color: "#fff", fontSize: 13 },
-});

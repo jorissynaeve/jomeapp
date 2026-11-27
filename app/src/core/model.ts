@@ -1,6 +1,6 @@
 // Pure, platform-onafhankelijke logica (geen React Native imports) zodat ze met `node --test` getest kan worden.
 
-export type CollectionName = "lists" | "items";
+export type CollectionName = "lists" | "items" | "cards";
 export type Rec = { id: string; updated?: string; deleted?: boolean; [k: string]: unknown };
 
 export interface Mutation {
@@ -16,11 +16,12 @@ export interface Mutation {
 export interface State {
   lists: Record<string, Rec>;
   items: Record<string, Rec>;
+  cards: Record<string, Rec>;
   outbox: Mutation[];
   lastSync: string | null;
 }
 
-export const emptyState = (): State => ({ lists: {}, items: {}, outbox: [], lastSync: null });
+export const emptyState = (): State => ({ lists: {}, items: {}, cards: {}, outbox: [], lastSync: null });
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 /** PocketBase-id: 15 tekens [a-z0-9]. Client-gegenereerd zodat aanmaken offline en idempotent kan. */
@@ -95,3 +96,8 @@ export const sortedItems = (s: State, listId: string): { open: Rec[]; done: Rec[
     done: all.filter((i) => i.checked).sort(byName),
   };
 };
+
+export const visibleCards = (s: State): Rec[] =>
+  Object.values(s.cards ?? {})
+    .filter((c) => !c.deleted)
+    .sort(byName);

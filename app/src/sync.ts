@@ -5,7 +5,7 @@ import { ack, enqueue, mergeRemote, newId, removeRemote, type CollectionName, ty
 import { API_URL, pb } from "./pb";
 import { getSnapshot, resetAll, setData, setFlags } from "./store";
 
-const COLLECTIONS: CollectionName[] = ["lists", "items"];
+const COLLECTIONS: CollectionName[] = ["lists", "items", "cards"];
 
 // ---- lokale acties (altijd direct, ook offline) ----------------------------------------------
 const household = () => String(pb.authStore.record?.household ?? "");
@@ -35,6 +35,18 @@ export const clearChecked = (listId: string) => {
     if (i.list === listId && i.checked && !i.deleted) deleteItem(i.id);
   }
 };
+
+// ---- klantenkaarten ----------------------------------------------------------------------------
+export interface CardInput { name: string; number: string; format: string; color?: string; note?: string }
+
+export const addCard = (c: CardInput) => {
+  const id = newId();
+  mutate("cards", "create", id, { household: household(), ...c, name: c.name.trim(), number: c.number.trim(), deleted: false });
+  return id;
+};
+export const updateCard = (id: string, c: CardInput) =>
+  mutate("cards", "update", id, { ...c, name: c.name.trim(), number: c.number.trim() });
+export const deleteCard = (id: string) => mutate("cards", "update", id, { deleted: true });
 
 // ---- outbox leegmaken -----------------------------------------------------------------------
 let flushing = false;
