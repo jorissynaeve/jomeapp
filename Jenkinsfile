@@ -12,6 +12,8 @@ pipeline {
 
     environment {
         COMPOSE = 'docker compose -p jomeapp -f backend/docker-compose.yml'
+        // nginx draait in een container en bereikt de host via de Docker-brug; PocketBase wordt daar (en enkel daar) gepubliceerd.
+        PB_BIND = '172.17.0.1'
     }
 
     stages {

@@ -6,9 +6,10 @@ services:
     image: jomeapp-pocketbase:${TAG:-latest}
     container_name: jomeapp-pocketbase
     restart: unless-stopped
-    # Alleen lokaal bereikbaar: nginx / Cloudflare Tunnel is de enige publieke ingang.
+    # Nooit op 0.0.0.0 (publiek): nginx is de enige ingang. Lokaal 127.0.0.1; op de server zet de Jenkinsfile
+    # PB_BIND=172.17.0.1 (Docker-brug), want nginx draait zelf in een container en bereikt de host via dat adres.
     ports:
-      - "127.0.0.1:${PB_PORT:-8090}:8090"
+      - "${PB_BIND:-127.0.0.1}:${PB_PORT:-8090}:8090"
     volumes:
       - pb_data:/pb_data
     mem_limit: 256m
