@@ -36,7 +36,8 @@ cd backend
 docker compose up -d --build
 docker exec jomeapp-pocketbase /pb/pocketbase superuser upsert ADMIN@LOKAAL WACHTWOORD --dir=/pb_data
 PB_ADMIN_EMAIL=... PB_ADMIN_PASS=... node scripts/seed.mjs "Familie" "mail1@x.be:Naam1:wachtwoord1" "mail2@x.be:Naam2:wachtwoord2"
-# app: bouw de web-versie en kopieer ze naar backend/pb_public, of start Expo apart:
+# De image-build test en bouwt de PWA zelf (multi-stage), en PocketBase serveert ze op http://localhost:8090.
+# Los aan de app werken met live reload:
 cd ../app && npm install && npx expo start      # EXPO_PUBLIC_API_URL=http://<pc-ip>:8090 voor een toestel
 node --test src/core/model.test.ts              # unit-tests van de offline-kern
 ```
@@ -45,10 +46,10 @@ Op Git Bash (Windows): zet `MSYS_NO_PATHCONV=1` voor `docker exec`-commando's me
 
 ## Nog te doen voor fase 1 is "af"
 
-1. **Domein + nginx/tunnel** voor de PocketBase (bv. `jome.<jouwdomein>`), met `EXPO_PUBLIC_API_URL` in `app/eas.json` ingevuld. Poort 8090 is bewust alleen op `127.0.0.1` gebonden.
+1. **Domein `jomeapp.jorissynaeve.be`:** `eas.json` is ingevuld en het nginx-blok staat op de server (Cloudflare Origin-wildcardcertificaat dekt het). **Nog te doen door de eigenaar:** DNS-record `jomeapp` in Cloudflare (proxied, naar het IP van de server). Poort 8090 is bewust alleen op `127.0.0.1` gebonden; nginx in Docker bereikt ze via `host.docker.internal`.
 2. ~~PWA-installeerbaarheid~~ **gedaan (2026-11-27):** `app/public/` bevat `index.html` (eigen sjabloon met manifest- en iOS-tags), `manifest.json`, iconen (gegenereerd, groen met vinkje) en `sw.js`. Service worker: shell-cache, netwerk eerst met 3 s-terugval op de cache bij lie-fi, `/api/` en `/_/` worden niet onderschept, verouderde `/_expo/`-bestanden worden bij elke geslaagde navigatie opgeruimd. In Chrome getest: registratie, cache-inhoud en koude start met gestopte server (app toont lokale data + "Geen verbinding"). **Niet getest:** daadwerkelijk installeren op Android-Chrome en "Zet op beginscherm" op iPhone/Safari (iOS ondersteunt alleen over HTTPS, dus pas na de uitrol met domein). Controleer op iPhone ook dat de sessie en lokale data na sluiten en heropenen bewaard blijven.
 3. **Test op echte toestellen.** In een desktopbrowser tegen lokale PocketBase is doorlopen (2026-11-27): inloggen, bestaande lijst laden, items toevoegen, afvinken (met juiste `checked_by` op de server), offline toevoegen met banner en automatische sync na herstel, en een wijziging van de partner die vanzelf verschijnt (niet uitgesplitst of dat via realtime of via de 30 s-poll kwam). **Nog niet getest:** Android-APK, iPhone/Safari-PWA, twee echte toestellen tegelijk, en echt offline gaan in de browser (er is een stopgezette server gebruikt).
-4. **Jenkins:** repo + remote nodig; jenkins-gebruiker in groep `docker`; eenmalig de PocketBase-superuser aanmaken op de server; eerste deploy.
+4. **Jenkins:** repo staat op GitHub (publiek). De jenkins-gebruiker zit niet in `docker` en dat laten we zo: `deploy/jomeapp-deploy.sh` wordt als root geïnstalleerd en Jenkins mag via `sudo` enkel dat script draaien (met een commit-sha). Te doen: script + sudoers installeren, Jenkins-job "Pipeline from SCM" (zoals OpvangKalender: repo, branch `*/main`, Jenkinsfile), eenmalig de PocketBase-superuser aanmaken.
 5. **Accounts aanmaken** met `seed.mjs` (uitnodigingscode + passkey/PIN komt later; nu e-mail + wachtwoord, het toestel blijft aangemeld).
 6. **Back-up** van het volume `pb_data` (SQLite-bestand) naar buiten de server.
 7. **Android-APK** via `eas build -p android --profile preview` (Expo-account nodig, gratis niveau volstaat om te starten).

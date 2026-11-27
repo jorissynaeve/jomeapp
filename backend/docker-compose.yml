@@ -1,6 +1,8 @@
 services:
   pocketbase:
-    build: .
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
     image: jomeapp-pocketbase:${TAG:-latest}
     container_name: jomeapp-pocketbase
     restart: unless-stopped

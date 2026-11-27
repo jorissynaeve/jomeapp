@@ -1,0 +1,7 @@
+.git
+**/node_modules
+app/dist
+app/.expo
+backend/scripts
+backend/pb_data
+*.md
