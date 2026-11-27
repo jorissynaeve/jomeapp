@@ -1,11 +1,14 @@
 import NetInfo from "@react-native-community/netinfo";
 import { AppState } from "react-native";
 import { ClientResponseError } from "pocketbase";
-import { ack, enqueue, mergeRemote, newId, removeRemote, type CollectionName, type Rec } from "./core/model";
+import { ack, enqueue, mergeRemote, newId, removeRemote, touchRecent, type CollectionName, type Rec } from "./core/model";
 import { API_URL, pb } from "./pb";
 import { getSnapshot, resetAll, setData, setFlags } from "./store";
 
+/** Door gebruikers bewerkbaar (incrementeel ophalen via cursor) */
 const COLLECTIONS: CollectionName[] = ["lists", "items", "cards"];
+/** Enkel-lezen catalogus (klein: volledig ophalen, zeldzaam) */
+const STORES_REFRESH_MS = 10 * 60 * 1000;
 
 // ---- lokale acties (altijd direct, ook offline) ----------------------------------------------
 const household = () => String(pb.authStore.record?.household ?? "");
@@ -47,6 +50,29 @@ export const addCard = (c: CardInput) => {
 export const updateCard = (id: string, c: CardInput) =>
   mutate("cards", "update", id, { ...c, name: c.name.trim(), number: c.number.trim() });
 export const deleteCard = (id: string) => mutate("cards", "update", id, { deleted: true });
+
+/** Eigen logo bij een kaart: een bestandsupload kan niet via de offline-wachtrij, dus enkel met verbinding. */
+async function updateCardFile(id: string, data: FormData | { logo: null }) {
+  await flush();
+  if (getSnapshot().data.outbox.some((o) => o.collection === "cards" && o.recordId === id)) {
+    throw new Error("De kaart is nog niet gesynchroniseerd. Probeer het zo opnieuw, met verbinding.");
+  }
+  try {
+    const rec = await pb.collection("cards").update(id, data);
+    setData((s) => mergeRemote(s, "cards", rec as unknown as Rec));
+  } catch (e) {
+    throw new Error(e instanceof ClientResponseError && e.status === 0 ? "Geen verbinding." : "Het logo kon niet bewaard worden.");
+  }
+}
+export function uploadCardLogo(id: string, blob: Blob) {
+  const form = new FormData();
+  form.set("logo", blob, "logo.png");
+  return updateCardFile(id, form);
+}
+export const removeCardLogo = (id: string) => updateCardFile(id, { logo: null });
+
+/** Kaart geopend aan de kassa: onthouden voor "laatst gebruikt" (enkel op dit toestel). */
+export const markCardUsed = (id: string) => setData((s) => touchRecent(s, id));
 
 // ---- outbox leegmaken -----------------------------------------------------------------------
 let flushing = false;
@@ -104,12 +130,13 @@ export async function pull() {
   pulling = true;
   setFlags({ syncing: true });
   try {
-    const since = getSnapshot().data.lastSync;
-    const filter = since ? `updated >= "${since}"` : "";
     for (const c of COLLECTIONS) {
+      const since = getSnapshot().data.cursors[c];
+      const filter = since ? `updated >= "${since}"` : "";
       const recs = await pb.collection(c).getFullList({ filter, sort: "updated", batch: 200 });
       setData((s) => recs.reduce((acc, r) => mergeRemote(acc, c, r as unknown as Rec), s));
     }
+    await pullStores();
     setFlags({ offline: false });
   } catch (e) {
     if (e instanceof ClientResponseError && e.status === 401) setFlags({ needsLogin: true });
@@ -118,6 +145,16 @@ export async function pull() {
     pulling = false;
     setFlags({ syncing: false });
   }
+}
+
+let storesFetchedAt = 0;
+/** Catalogus volledig vervangen (zo verdwijnen door de beheerder verwijderde winkels ook lokaal). */
+async function pullStores(force = false) {
+  const empty = Object.keys(getSnapshot().data.stores ?? {}).length === 0;
+  if (!force && !empty && Date.now() - storesFetchedAt < STORES_REFRESH_MS) return;
+  const recs = await pb.collection("stores").getFullList({ sort: "name", batch: 200 });
+  storesFetchedAt = Date.now();
+  setData((s) => ({ ...s, stores: Object.fromEntries(recs.map((r) => [r.id, r as unknown as Rec])) }));
 }
 
 export const syncNow = async () => { await flush(); await pull(); };

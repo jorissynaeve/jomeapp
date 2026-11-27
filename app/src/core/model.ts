@@ -1,6 +1,7 @@
 // Pure, platform-onafhankelijke logica (geen React Native imports) zodat ze met `node --test` getest kan worden.
 
-export type CollectionName = "lists" | "items" | "cards";
+/** lists/items/cards worden door gebruikers gewijzigd (outbox); stores is een door de superuser beheerde, enkel-lezen catalogus. */
+export type CollectionName = "lists" | "items" | "cards" | "stores";
 export type Rec = { id: string; updated?: string; deleted?: boolean; [k: string]: unknown };
 
 export interface Mutation {
@@ -17,11 +18,15 @@ export interface State {
   lists: Record<string, Rec>;
   items: Record<string, Rec>;
   cards: Record<string, Rec>;
+  stores: Record<string, Rec>;
   outbox: Mutation[];
-  lastSync: string | null;
+  /** Per collectie de grootste server-`updated` die we gezien hebben (cursor voor het ophalen van wijzigingen). */
+  cursors: Partial<Record<CollectionName, string>>;
+  /** Laatst geopende kaarten (id's, nieuwste eerst). Enkel lokaal, niet gesynchroniseerd. */
+  recent: string[];
 }
 
-export const emptyState = (): State => ({ lists: {}, items: {}, cards: {}, outbox: [], lastSync: null });
+export const emptyState = (): State => ({ lists: {}, items: {}, cards: {}, stores: {}, outbox: [], cursors: {}, recent: [] });
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 /** PocketBase-id: 15 tekens [a-z0-9]. Client-gegenereerd zodat aanmaken offline en idempotent kan. */
@@ -62,9 +67,10 @@ export function mergeRemote(state: State, collection: CollectionName, rec: Rec):
   for (const o of state.outbox) {
     if (o.collection === collection && o.recordId === rec.id) merged = { ...merged, ...o.data };
   }
-  const lastSync =
-    rec.updated && (!state.lastSync || rec.updated > state.lastSync) ? rec.updated : state.lastSync;
-  return { ...state, [collection]: { ...state[collection], [rec.id]: merged }, lastSync };
+  const cursor = state.cursors?.[collection];
+  const cursors =
+    rec.updated && (!cursor || rec.updated > cursor) ? { ...state.cursors, [collection]: rec.updated } : state.cursors;
+  return { ...state, [collection]: { ...state[collection], [rec.id]: merged }, cursors };
 }
 
 export function removeRemote(state: State, collection: CollectionName, id: string): State {
@@ -101,3 +107,13 @@ export const visibleCards = (s: State): Rec[] =>
   Object.values(s.cards ?? {})
     .filter((c) => !c.deleted)
     .sort(byName);
+
+/** Kaart als "laatst gebruikt" markeren (max. `max` stuks, nieuwste eerst, geen dubbels). */
+export const touchRecent = (state: State, id: string, max = 8): State => ({
+  ...state,
+  recent: [id, ...(state.recent ?? []).filter((x) => x !== id)].slice(0, max),
+});
+
+/** Laatst gebruikte kaarten die nog bestaan. */
+export const recentCards = (s: State, max = 4): Rec[] =>
+  (s.recent ?? []).map((id) => s.cards[id]).filter((c): c is Rec => !!c && !c.deleted).slice(0, max);

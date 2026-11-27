@@ -10,3 +10,6 @@ backend/pb_public/*
 # bevat serveradres, blijft lokaal
 functioneel.md
 .claude/
+
+# winkellogo's: handelsmerken, enkel voor eigen PocketBase (niet in de publieke repo)
+logos-export/

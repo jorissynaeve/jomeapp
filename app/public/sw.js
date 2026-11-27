@@ -1,10 +1,12 @@
 /* JomeApp service worker: app-shell cache zodat de app ook offline (of bij slecht bereik) start.
  * - Navigatie: netwerk eerst, maar bij trage/ontbrekende verbinding (>3 s) meteen de gecachte versie.
  * - Gehashte bestanden (/_expo/...), iconen, manifest: cache eerst.
- * - /api/ en /_/ (PocketBase) worden NIET onderschept: data-sync is de taak van de app zelf.
+ * - /api/files/ (logo's): cache eerst, anders ophalen en bewaren.
+ * - De rest van /api/ en /_/ (PocketBase) wordt NIET onderschept: data-sync is de taak van de app zelf.
  * Nieuwe versie: bij elke geslaagde navigatie wordt de shell ververst en worden verouderde /_expo/-bestanden opgeruimd.
  */
-const SHELL = "jome-shell-v1";
+const SHELL = "jome-shell-v2";
+const FILES = "jome-files-v1"; // logo's (winkelcatalogus en eigen kaartlogo's) zodat de kaarten offline mooi blijven
 const NAV_TIMEOUT_MS = 3000;
 
 const refs = (html) => {
@@ -38,7 +40,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      for (const k of await caches.keys()) if (k !== SHELL) await caches.delete(k);
+      for (const k of await caches.keys()) if (k !== SHELL && k !== FILES) await caches.delete(k);
       await self.clients.claim();
     })(),
   );
@@ -48,6 +50,19 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/files/")) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(FILES);
+        const hit = await cache.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok) cache.put(req, res.clone());
+        return res;
+      })(),
+    );
+    return;
+  }
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_/")) return;
 
   if (req.mode === "navigate") {

@@ -39,6 +39,18 @@ Jenkinsfile test -> web-build -> deploy
 - **Klarna:** er is geen export van barcodes. Kaarten overnemen = opnieuw scannen met de camera, of het nummer typen, of een screenshot van de barcode (nog geen import uit afbeelding).
 - **Beveiliging:** het kaartnummer staat leesbaar in de database (SQLite). Onderweg is het versleuteld (HTTPS), op schijf niet; de back-up van `pb_data` bevat het dus ook. Voor 2 gebruikers aanvaardbaar; veldversleuteling is mogelijk als dat later nodig blijkt.
 
+## Layout en winkellogo's (fase 2b)
+
+- **Layout C (donker, "wallet")**: een startscherm met grote tegels (Boodschappen, Kaarten; Voorraad en Agenda gedimd "binnenkort"), een rij "Laatst gebruikt" (de laatst geopende kaarten, enkel op dit toestel onthouden) en het kaartenoverzicht als pasjes in 2 kolommen. De tabbalk is weg: terug gaat altijd een niveau omhoog (ook met de Android-terugknop). Thema: donker is standaard; via het startscherm te wisselen naar licht of automatisch. De app blijft op brede schermen een gecentreerde kolom van max. 520 px. Voorstellen A/B/C staan in `docs/layouts/index.html`.
+- **Logo van een kaart, in deze volgorde:** (1) een eigen logo dat bij de kaart is opgeladen, (2) het logo van de winkel uit de catalogus (op naam gevonden: "Colruyt Xtra" en "AH Bonus" vinden Colruyt en Albert Heijn; enkel op hele woorden), (3) een gekleurde letter. Het eigen logo wint van de catalogus omdat het een bewuste keuze is.
+- **Kleur van een kaart:** de gekozen kleur, anders de kleur van de winkel (afgeleid uit het logo), anders een vaste kleur per naam. Tekst wordt zwart of wit naargelang de helderheid.
+- **Catalogus:** collectie `stores` (enkel lezen voor aangemelde gebruikers, beheerd door de superuser). Er zijn 57 BE/NL-winkels verzameld uit Wikipedia/Wikimedia Commons, elk met de hand gecontroleerd (foto's van gebouwen en logo's van verkeerde bedrijven zijn weggelaten). Het pakket staat lokaal in `logos-export/` (**niet** in git: handelsmerken in een publieke repo) met `SOURCES.csv` voor de bronnen en `ONTBREEKT.txt` voor wie ontbreekt (o.a. Shell, Brico, Gamma, Okay, Plus, Torfs, Dreamland, Kinepolis, Standaard Boekhandel, Planet Parfum, Intratuin, Bio-Planet, Pearle, DI, en het eigenlijke Delhaize-merklogo: het huidige is dat van Delhaize Group). Importeren: `backend/scripts/import-stores.mjs <map-of-zip>` (idempotent). De beheerinterface kan geen zip inlezen, daarom dit script.
+- **Eigen logo kiezen:** enkel in de webversie (galerij, screenshot of foto; wordt vierkant 256 px op wit gemaakt) en enkel met verbinding, want een bestandsupload gaat niet via de offline-wachtrij. De kaart moet eerst gesynchroniseerd zijn. In de Android-app volgt dat pas als die gebruikt wordt.
+- **Offline:** de service worker bewaart de logo's (`/api/files/`) apart van de app-shell.
+- **Synchronisatie:** een cursor per collectie in plaats van één gedeelde (de gedeelde kon bij een toevallige timing een wijziging missen). De catalogus wordt volledig ververst (bij opstarten en elke 10 minuten), zodat verwijderde winkels ook verdwijnen.
+- **Getest:** 28 unit-tests (o.a. winkel zoeken, suggesties, kleurcontrast, laatst gebruikt), 12 serverregeltests voor catalogus en kaartlogo's (`scripts/test-stores.mjs`), en in de browser: startscherm, kaartenraster met logo's en letters, grote weergave, formulier met suggestie, boodschappenlijst in het donker thema. **Niet getest:** een eigen logo kiezen via de knop (de bestandskiezer van de browser), camera-scannen, alles op een echte telefoon.
+- **Bekend:** brede woordlogo's (bv. Delhaize Group) blijven klein in de vierkante badge. Een eigen logo of een zuiverder logo in de catalogus helpt.
+
 ## Lokaal draaien
 
 ```bash

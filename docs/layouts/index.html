@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JomeApp – layoutvoorstellen</title>
+<style>
+  :root { --page:#e9ecef; --ink:#14181d; --sub:#5f6b76; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--page); color:var(--ink); }
+  header.top { padding:32px 24px 8px; max-width:1200px; margin:0 auto; }
+  header.top h1 { margin:0 0 6px; font-size:28px; }
+  header.top p { margin:4px 0; color:var(--sub); max-width:820px; line-height:1.5; }
+  section.prop { max-width:1200px; margin:28px auto; padding:0 24px; }
+  section.prop h2 { margin:0 0 4px; font-size:22px; }
+  section.prop .desc { color:var(--sub); max-width:820px; line-height:1.5; margin:0 0 16px; }
+  .shots { display:flex; gap:28px; flex-wrap:wrap; }
+  .cap { text-align:center; font-size:13px; color:var(--sub); margin-top:8px; }
+
+  /* ---------- telefoon ---------- */
+  .phone { width:340px; height:700px; border-radius:38px; border:8px solid #1b1f24; overflow:hidden; position:relative;
+           background:var(--bg); color:var(--text); display:flex; flex-direction:column; box-shadow:0 14px 40px rgba(0,0,0,.25); }
+  .status { height:26px; flex:none; display:flex; justify-content:space-between; align-items:center; padding:0 18px; font-size:11px; opacity:.7; }
+  .screen { flex:1; display:flex; flex-direction:column; min-height:0; padding:6px 16px 16px; }
+  h3.title { margin:6px 0 2px; font-size:26px; letter-spacing:-.3px; }
+  .hint { color:var(--sub2); font-size:13px; margin:0 0 14px; }
+  svg { display:block; }
+  .ic { fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* ---------- A: licht en rustig ---------- */
+  .A { --bg:#f5f6f8; --text:#14181d; --sub2:#5f6b76; --card:#fff; --accent:#1a7f5a; }
+  .A .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+  .A .tile { background:var(--card); border-radius:22px; padding:14px; aspect-ratio:1/1; display:flex; flex-direction:column;
+             justify-content:space-between; box-shadow:0 1px 2px rgba(0,0,0,.06), 0 6px 18px rgba(0,0,0,.05); }
+  .A .tile .big { width:56px; height:56px; border-radius:18px; display:grid; place-items:center; color:#fff; background:var(--accent); }
+  .A .tile .big svg { width:30px; height:30px; }
+  .A .tile b { display:block; font-size:15px; }
+  .A .tile span { font-size:13px; color:var(--sub2); }
+  .A .tile.soon { opacity:.45; box-shadow:none; background:transparent; border:2px dashed #c7ced6; }
+  .A .tile.soon .big { background:#9aa4af; }
+  .A .logo { width:100%; flex:1; display:grid; place-items:center; }
+  .A .logo i { font-style:normal; width:78px; height:78px; border-radius:20px; display:grid; place-items:center; color:#fff; font-weight:800; font-size:34px; }
+  .A .logo i.pic { background:#fff !important; border:1px solid #e1e5ea; }
+  .A .logo i.pic em { font-style:normal; font-weight:900; font-size:22px; letter-spacing:-1px; }
+  .A .tile.card { aspect-ratio:1/1; }
+  .A .tile.card b { font-size:15px; text-align:center; }
+  .A .tile.card span { text-align:center; }
+  .A .search { background:#fff; border:1px solid #e1e5ea; border-radius:14px; padding:12px 14px; color:#8b95a0; font-size:14px; margin-bottom:14px; }
+  .A .nav { display:flex; justify-content:center; gap:6px; padding-top:10px; color:var(--sub2); font-size:13px; }
+
+  /* ---------- B: kleurrijk ---------- */
+  .B { --bg:#fffaf3; --text:#1f1a14; --sub2:#7a6f62; }
+  .B .stack { display:flex; flex-direction:column; gap:14px; flex:1; }
+  .B .hero { flex:1; border-radius:28px; padding:20px; color:#fff; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden; }
+  .B .hero svg.bg { position:absolute; right:-22px; bottom:-22px; width:170px; height:170px; opacity:.18; }
+  .B .hero .big svg { width:52px; height:52px; }
+  .B .hero b { font-size:28px; display:block; letter-spacing:-.4px; }
+  .B .hero span { opacity:.9; font-size:15px; }
+  .B .row2 { display:flex; gap:14px; }
+  .B .mini { flex:1; border-radius:20px; padding:12px 14px; background:#efe6d8; color:#8b7e6c; font-size:13px; }
+  .B .mini b { display:block; font-size:15px; color:#6c604f; }
+  .B .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+  .B .ctile { border-radius:22px; aspect-ratio:1/1; padding:14px; color:#fff; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden; }
+  .B .ctile .mono { font-size:46px; font-weight:800; letter-spacing:-2px; line-height:1; }
+  .B .ctile .pic { width:64px; height:64px; background:#fff; border-radius:16px; display:grid; place-items:center; }
+  .B .ctile .pic em { font-style:normal; font-weight:900; font-size:22px; letter-spacing:-1px; }
+  .B .ctile b { font-size:16px; }
+  .B .back { color:#c2410c; font-size:15px; margin-bottom:2px; }
+
+  /* ---------- C: wallet (donker, kaartvorm) ---------- */
+  .C { --bg:#0f1720; --text:#eef2f6; --sub2:#8fa0b2; --accent:#34d399; }
+  .C .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px 12px; }
+  .C .wc { aspect-ratio:1.586/1; border-radius:14px; padding:10px 12px; color:#fff; display:flex; flex-direction:column; justify-content:space-between;
+           box-shadow:0 6px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.18); position:relative; overflow:hidden; }
+  .C .wc::after { content:""; position:absolute; inset:0; background:linear-gradient(135deg, rgba(255,255,255,.18), transparent 55%); }
+  .C .wc .lg { width:44px; height:44px; border-radius:11px; background:#fff; display:grid; place-items:center; z-index:1; }
+  .C .wc .lg em { font-style:normal; font-weight:900; font-size:17px; letter-spacing:-1px; }
+  .C .wc .nm { font-weight:700; font-size:14px; z-index:1; }
+  .C .wc .bc { position:absolute; right:10px; top:10px; width:26px; height:18px; opacity:.55; z-index:1;
+               background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 4px); }
+  .C .hub { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+  .C .ht { border-radius:24px; padding:14px; aspect-ratio:1/1.15; display:flex; flex-direction:column; justify-content:space-between;
+           background:linear-gradient(160deg,#1b2a3a,#14202d); border:1px solid #243446; }
+  .C .ht .big { width:58px; height:58px; border-radius:18px; display:grid; place-items:center; background:rgba(52,211,153,.14); color:var(--accent); }
+  .C .ht .big svg { width:32px; height:32px; }
+  .C .ht b { font-size:15px; display:block; }
+  .C .ht span { color:var(--sub2); font-size:13px; }
+  .C .ht.soon { opacity:.4; }
+  .C h4 { margin:18px 0 8px; font-size:13px; color:var(--sub2); font-weight:600; text-transform:uppercase; letter-spacing:.8px; }
+  .C .strip { display:flex; gap:10px; }
+  .C .strip .wc { width:104px; flex:none; padding:7px; border-radius:11px; }
+  .C .strip .wc .lg { width:28px; height:28px; border-radius:8px; }
+  .C .strip .wc .lg em { font-size:11px; }
+  .C .strip .wc .nm { font-size:11px; }
+  .C .search { background:#16212d; border:1px solid #243446; border-radius:14px; padding:12px 14px; color:#6c7f92; font-size:14px; margin-bottom:14px; }
+  .C .back { color:var(--accent); font-size:15px; }
+
+  /* ---------- logo-uitleg ---------- */
+  .logos { max-width:1200px; margin:34px auto 60px; padding:0 24px; }
+  .logos h2 { margin:0 0 6px; font-size:22px; }
+  .logos table { border-collapse:collapse; background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.08); width:100%; max-width:980px; }
+  .logos th, .logos td { padding:12px 14px; text-align:left; vertical-align:top; font-size:14px; line-height:1.45; border-bottom:1px solid #eef1f4; }
+  .logos th { background:#f5f6f8; font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:var(--sub); }
+  .reco { background:#e6f4ee; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>JomeApp – layoutvoorstellen</h1>
+  <p>Drie richtingen voor het <b>startscherm</b> (grote tegels: boodschappenlijst en klantenkaarten, met ruimte voor voorraad en agenda later) en het <b>kaartenoverzicht</b> (grote tegels, 2 per rij).
+     De tabbalk onderaan verdwijnt overal: het startscherm is de hub, en elke afdeling heeft een terugpijl.</p>
+  <p>Alle namen en cijfers zijn voorbeelddata. De kleuren per winkel zijn <b>illustratief</b>; in de app kies je zelf een kleur of logo per kaart.
+     Onderaan staat wat er met echte winkellogo's mogelijk is.</p>
+</header>
+
+<!-- SVG symbols -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-cart" viewBox="0 0 24 24"><g class="ic"><path d="M3 4h2l2.3 10.2a1.2 1.2 0 0 0 1.2.9h8.6a1.2 1.2 0 0 0 1.2-.9L19.8 8H6.1"/><circle cx="9.3" cy="19" r="1.4"/><circle cx="16.7" cy="19" r="1.4"/></g></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><g class="ic"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6 15h4"/></g></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><g class="ic"><path d="M12 2v20M3.5 7l17 10M3.5 17l17-10"/></g></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><g class="ic"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></g></symbol>
+</svg>
+
+<!-- ======================= A ======================= -->
+<section class="prop">
+  <h2>Voorstel A – Licht &amp; rustig</h2>
+  <p class="desc">Witte tegels op een lichtgrijze achtergrond, zachte schaduwen, één accentkleur (groen). Leest het best in daglicht en past bij de huidige look.
+     Kaarttegels tonen het logo (als je er een instelt) of anders een gekleurde letter.</p>
+  <div class="shots">
+    <div><div class="phone A"><div class="status"><span>9:41</span><span>●●● 82%</span></div><div class="screen">
+      <h3 class="title">Hallo!</h3><p class="hint">Wat wil je doen?</p>
+      <div class="grid">
+        <div class="tile"><div class="big"><svg><use href="#i-cart"/></svg></div><div><b>Boodschappen</b><span>3 lijsten · 14 open</span></div></div>
+        <div class="tile"><div class="big" style="background:#e07a1f"><svg><use href="#i-card"/></svg></div><div><b>Kaarten</b><span>23 kaarten</span></div></div>
+        <div class="tile soon"><div class="big"><svg><use href="#i-snow"/></svg></div><div><b>Voorraad</b><span>binnenkort</span></div></div>
+        <div class="tile soon"><div class="big"><svg><use href="#i-cal"/></svg></div><div><b>Agenda</b><span>binnenkort</span></div></div>
+      </div>
+    </div></div><div class="cap">Startscherm</div></div>
+
+    <div><div class="phone A"><div class="status"><span>9:41</span><span>●●● 82%</span></div><div class="screen">
+      <div style="color:#1a7f5a;font-size:15px">‹ Start</div>
+      <h3 class="title">Kaarten</h3>
+      <div class="search">Zoek in 23 kaarten…</div>
+      <div class="grid" style="overflow:hidden">
+        <div class="tile card"><div class="logo"><i class="pic"><em style="color:#d4381c">COL</em></i></div><b>Colruyt Xtra</b></div>
+        <div class="tile card"><div class="logo"><i class="pic"><em style="color:#c8102e">DEL</em></i></div><b>Delhaize</b></div>
+        <div class="tile card"><div class="logo"><i style="background:#0b5aa5">A</i></div><b>Aldi</b></div>
+        <div class="tile card"><div class="logo"><i style="background:#e0a800">L</i></div><b>Lidl Plus</b></div>
+        <div class="tile card"><div class="logo"><i style="background:#1a5fb4">C</i></div><b>Carrefour</b></div>
+        <div class="tile card"><div class="logo"><i style="background:#2aa5c8">AH</i></div><b>Albert Heijn</b></div>
+      </div>
+    </div></div><div class="cap">Kaarten (2 per rij; "pic" = logo ingesteld, gekleurde letter = nog geen logo)</div></div>
+  </div>
+</section>
+
+<!-- ======================= B ======================= -->
+<section class="prop">
+  <h2>Voorstel B – Kleurrijk</h2>
+  <p class="desc">Volledig gekleurde tegels. Het startscherm heeft twee grote, hoge vlakken (makkelijk te raken met één duim); in het kaartenoverzicht krijgt elke winkel zijn eigen kleur,
+     zodat je kaarten herkent nog voor je de naam leest. Vrolijker, maar drukker.</p>
+  <div class="shots">
+    <div><div class="phone B"><div class="status"><span>9:41</span><span>●●● 82%</span></div><div class="screen">
+      <h3 class="title">Hallo!</h3><p class="hint">Wat wil je doen?</p>
+      <div class="stack">
+        <div class="hero" style="background:linear-gradient(150deg,#22a06b,#0f6b47)"><svg class="bg"><use href="#i-cart"/></svg>
+          <div class="big"><svg><use href="#i-cart"/></svg></div><div><b>Boodschappen</b><span>3 lijsten · 14 open</span></div></div>
+        <div class="hero" style="background:linear-gradient(150deg,#f59e0b,#d9480f)"><svg class="bg"><use href="#i-card"/></svg>
+          <div class="big"><svg><use href="#i-card"/></svg></div><div><b>Klantenkaarten</b><span>23 kaarten</span></div></div>
+        <div class="row2"><div class="mini"><b>Voorraad</b>binnenkort</div><div class="mini"><b>Agenda</b>binnenkort</div></div>
+      </div>
+    </div></div><div class="cap">Startscherm</div></div>
+
+    <div><div class="phone B"><div class="status"><span>9:41</span><span>●●● 82%</span></div><div class="screen">
+      <div class="back">‹ Start</div>
+      <h3 class="title">Kaarten</h3>
+      <p class="hint">23 kaarten · tik om te tonen</p>
+      <div class="grid" style="overflow:hidden">
+        <div class="ctile" style="background:#e8590c"><div class="pic"><em style="color:#e8590c">COL</em></div><b>Colruyt Xtra</b></div>
+        <div class="ctile" style="background:#c8102e"><div class="mono">D</div><b>Delhaize</b></div>
+        <div class="ctile" style="background:#0b5aa5"><div class="mono">A</div><b>Aldi</b></div>
+        <div class="ctile" style="background:#d4a000"><div class="mono">L</div><b>Lidl Plus</b></div>
+        <div class="ctile" style="background:#2b6cb0"><div class="mono">C</div><b>Carrefour</b></div>
+        <div class="ctile" style="background:#0d9bbf"><div class="mono">AH</div><b>Albert Heijn</b></div>
+      </div>
+    </div></div><div class="cap">Kaarten</div></div>
+  </div>
+</section>
+
+<!-- ======================= C ======================= -->
+<section class="prop">
+  <h2>Voorstel C – Wallet</h2>
+  <p class="desc">Donker thema; kaarten zien eruit als echte pasjes (zelfde verhouding), twee per rij – dat voelt het meest als een portemonnee-app. Het startscherm toont onder de tegels
+     de laatst gebruikte kaarten, zodat je vaak met één tik aan de kassa staat. Donker is aangenaam 's avonds, maar in fel daglicht minder leesbaar.</p>
+  <div class="shots">
+    <div><div class="phone C"><div class="status"><span>9:41</span><span>●●● 82%</span></div><div class="screen">
+      <h3 class="title">Hallo!</h3><p class="hint">Wat wil je doen?</p>
+      <div class="hub">
+        <div class="ht"><div class="big"><svg><use href="#i-cart"/></svg></div><div><b>Boodschappen</b><span>14 open</span></div></div>
+        <div class="ht"><div class="big"><svg><use href="#i-card"/></svg></div><div><b>Kaarten</b><span>23 kaarten</span></div></div>
+      </div>
+      <h4>Laatst gebruikt</h4>
+      <div class="strip">
+        <div class="wc" style="background:#e8590c"><div class="lg"><em style="color:#e8590c">COL</em></div><div class="nm">Colruyt</div></div>
+        <div class="wc" style="background:#c8102e"><div class="lg"><em style="color:#c8102e">DEL</em></div><div class="nm">Delhaize</div></div>
+        <div class="wc" style="background:#0b5aa5"><div class="lg"><em style="color:#0b5aa5">A</em></div><div class="nm">Aldi</div></div>
+      </div>
+      <div class="hub" style="margin-top:18px">
+        <div class="ht soon" style="aspect-ratio:auto;padding:12px"><div><b style="font-size:16px">Voorraad</b><span>binnenkort</span></div></div>
+        <div class="ht soon" style="aspect-ratio:auto;padding:12px"><div><b style="font-size:16px">Agenda</b><span>binnenkort</span></div></div>
+      </div>
+    </div></div><div class="cap">Startscherm</div></div>
+
+    <div><div class="phone C"><div class="status"><span>9:41</span><span>●●● 82%</span></div><div class="screen">
+      <div class="back">‹ Start</div>
+      <h3 class="title">Kaarten</h3>
+      <div class="search">Zoek in 23 kaarten…</div>
+      <div class="grid" style="overflow:hidden">
+        <div class="wc" style="background:#e8590c"><i class="bc"></i><div class="lg"><em style="color:#e8590c">COL</em></div><div class="nm">Colruyt Xtra</div></div>
+        <div class="wc" style="background:#c8102e"><i class="bc"></i><div class="lg"><em style="color:#c8102e">DEL</em></div><div class="nm">Delhaize</div></div>
+        <div class="wc" style="background:#0b5aa5"><i class="bc"></i><div class="lg"><em style="color:#0b5aa5">A</em></div><div class="nm">Aldi</div></div>
+        <div class="wc" style="background:#b88700"><i class="bc"></i><div class="lg"><em style="color:#b88700">L</em></div><div class="nm">Lidl Plus</div></div>
+        <div class="wc" style="background:#2b6cb0"><i class="bc"></i><div class="lg"><em style="color:#2b6cb0">C</em></div><div class="nm">Carrefour</div></div>
+        <div class="wc" style="background:#0d9bbf"><i class="bc"></i><div class="lg"><em style="color:#0d9bbf">AH</em></div><div class="nm">Albert Heijn</div></div>
+        <div class="wc" style="background:#6f42c1"><i class="bc"></i><div class="lg"><em style="color:#6f42c1">BR</em></div><div class="nm">Brico</div></div>
+        <div class="wc" style="background:#1a7f5a"><i class="bc"></i><div class="lg"><em style="color:#1a7f5a">KR</em></div><div class="nm">Kruidvat</div></div>
+      </div>
+    </div></div><div class="cap">Kaarten</div></div>
+  </div>
+</section>
+
+<!-- ======================= logo's ======================= -->
+<section class="logos">
+  <h2>En de logo's van de winkels?</h2>
+  <p class="desc" style="max-width:820px;color:var(--sub);line-height:1.5">
+    Hoe Klarna dat precies doet weet ik niet; apps als Klarna of Stocard houden waarschijnlijk zelf een beheerde catalogus van winkellogo's bij.
+    Ik heb gratis alternatieven geprobeerd: de favicon-dienst van Google gaf overal hetzelfde lege icoontje, DuckDuckGo gaf enkel kleine icoontjes (32 tot 48 pixels, te klein voor grote tegels) en het ophalen
+    van het "apple-touch-icon" van de winkelsites lukte bij maar 2 van de 10 sites. Automatisch logo's ophalen is dus <b>niet betrouwbaar</b>. Wat wél kan:
+  </p>
+  <table>
+    <tr><th>Optie</th><th>Hoe</th><th>Voor</th><th>Tegen</th></tr>
+    <tr class="reco"><td><b>1. Logo per kaart zelf toevoegen</b> (aanbevolen)</td>
+      <td>Bij het toevoegen kies je een afbeelding (galerij, screenshot, of een foto van de fysieke kaart). De app snijdt ze vierkant bij en bewaart ze bij de kaart op de server.</td>
+      <td>Werkt voor élke winkel, ook kleine. Zichtbaar bij beide gezinsleden, ook offline. Geen auteursrecht- of beheerkwesties in de repo.</td>
+      <td>Je moet de afbeelding zelf zoeken (bv. via de screenshot van je Klarna-kaart). Eenmalig, 20 tot 50 keer.</td></tr>
+    <tr><td><b>2. Alleen gekleurde letter</b></td>
+      <td>Zoals in de voorstellen: naam + kleur, geen afbeelding.</td>
+      <td>Nul werk, altijd netjes.</td>
+      <td>Minder herkenbaar dan een echt logo.</td></tr>
+    <tr><td><b>3. Mijn eigen catalogus van Belgische winkels</b></td>
+      <td>Ik bouw een lijst met ±40 winkels (naam, kleur, gebruikelijk barcodetype) als snelkeuze bij "Kaart toevoegen". Zonder logo-afbeeldingen.</td>
+      <td>Je kiest "Colruyt" en naam, kleur en type zijn meteen ingevuld.</td>
+      <td>Kleuren moet jij nakijken; ik wil geen merkkleuren als feit voorstellen zonder bron.</td></tr>
+    <tr><td><b>4. Logo's meeleveren in de repo</b></td>
+      <td>Ik zoek ze en voeg ze toe als bestanden.</td><td>Mooi bij de eerste start.</td>
+      <td>De repo is <b>publiek</b>: handelsmerken meeleveren is juridisch onhandig, en ik kan hier de kwaliteit en rechten niet nagaan.</td></tr>
+  </table>
+  <p class="desc" style="margin-top:14px;max-width:820px;color:var(--sub);line-height:1.5"><b>Mijn voorstel:</b> optie 1 + 2 + 3 samen: je kiest een winkel uit de snelkeuze (naam, kleur, type), en voegt – als je wilt – eenmalig een logo toe. Zonder logo blijft de gekleurde letter staan.</p>
+</section>
+
+</body>
+</html>

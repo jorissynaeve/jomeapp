@@ -87,3 +87,49 @@ test("zoeken: hoofdletters en accenten maken niet uit, ook in notitie", () => {
   assert.equal(filterCards(cards, "").length, 3);
   assert.equal(filterCards(cards, "zzz").length, 0);
 });
+
+import { fallbackColor, matchStore, suggestStores } from "./cards.ts";
+const CATALOG = [
+  { name: "Colruyt", aliases: "xtra, colruyt xtra" },
+  { name: "Albert Heijn", aliases: "ah, ah bonus" },
+  { name: "DA", aliases: "" },
+  { name: "Delhaize", aliases: "delhaize le lion, le lion" },
+  { name: "H&M", aliases: "h&m, hm" },
+  { name: "Krëfel", aliases: "krefel" },
+  { name: "Plus", aliases: "" },
+];
+
+test("matchStore: alias, hele woorden, accenten, langste wint", () => {
+  assert.equal(matchStore(CATALOG, "Colruyt Xtra")?.name, "Colruyt");
+  assert.equal(matchStore(CATALOG, "AH Bonus kaart")?.name, "Albert Heijn");
+  assert.equal(matchStore(CATALOG, "krefel")?.name, "Krëfel");
+  assert.equal(matchStore(CATALOG, "Delhaize Le Lion")?.name, "Delhaize");
+  assert.equal(matchStore(CATALOG, "H&M")?.name, "H&M");
+  assert.equal(matchStore(CATALOG, "Adam"), null);               // "da" zit enkel als heel woord in een naam
+  assert.equal(matchStore(CATALOG, "DA Drogist")?.name, "DA");
+  assert.equal(matchStore(CATALOG, "Onbekende winkel"), null);
+  assert.equal(matchStore(CATALOG, ""), null);
+});
+
+test("suggestStores: begint-met eerst, geen suggesties bij exacte naam of lege invoer", () => {
+  assert.deepEqual(suggestStores(CATALOG, "de").map((s) => s.name), ["Delhaize"]);
+  assert.deepEqual(suggestStores(CATALOG, "heij").map((s) => s.name), ["Albert Heijn"]);
+  assert.deepEqual(suggestStores(CATALOG, "colruyt"), []);
+  assert.deepEqual(suggestStores(CATALOG, ""), []);
+  assert.ok(suggestStores(CATALOG, "l").length <= 6);
+});
+
+test("fallbackColor is stabiel en een geldige hex", () => {
+  assert.equal(fallbackColor("Colruyt"), fallbackColor("colruyt "));
+  assert.match(fallbackColor("Iets anders"), /^#[0-9a-f]{6}$/);
+});
+
+import { readableOn } from "./cards.ts";
+test("readableOn: donkere tekst op geel/wit, witte tekst op donker/blauw/rood", () => {
+  assert.equal(readableOn("#fff200"), "#111111");
+  assert.equal(readableOn("#ffffff"), "#111111");
+  assert.equal(readableOn("#0b5aa5"), "#ffffff");
+  assert.equal(readableOn("#c8102e"), "#ffffff");
+  assert.equal(readableOn("#000000"), "#ffffff");
+  assert.equal(readableOn("geen-kleur"), "#ffffff");
+});

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ack, emptyState, enqueue, itemsOfList, mergeRemote, newId, openCount, sortedItems, visibleCards, visibleLists, type State } from "./model.ts";
+import { ack, emptyState, enqueue, itemsOfList, mergeRemote, newId, openCount, sortedItems, recentCards, touchRecent, visibleCards, visibleLists, type State } from "./model.ts";
 
 test("newId: 15 tekens a-z0-9", () => {
   for (let i = 0; i < 50; i++) assert.match(newId(), /^[a-z0-9]{15}$/);
@@ -41,17 +41,17 @@ test("mergeRemote: lokale nog-niet-verzonden wijziging blijft bovenop serverdata
   s = mergeRemote(s, "items", { id: "i1", name: "Melk (server)", checked: false, updated: "2026-01-01 10:00:00.000Z" });
   assert.equal(s.items.i1.checked, true);
   assert.equal(s.items.i1.name, "Melk");
-  assert.equal(s.lastSync, "2026-01-01 10:00:00.000Z");
+  assert.equal(s.cursors.items, "2026-01-01 10:00:00.000Z");
 });
 
 test("mergeRemote zonder pending: server wint; lastSync wordt het maximum", () => {
   let s = emptyState();
   s = mergeRemote(s, "items", { id: "i1", name: "A", updated: "2026-01-01 10:00:02.000Z" });
   s = mergeRemote(s, "items", { id: "i2", name: "B", updated: "2026-01-01 10:00:01.000Z" });
-  assert.equal(s.lastSync, "2026-01-01 10:00:02.000Z");
+  assert.equal(s.cursors.items, "2026-01-01 10:00:02.000Z");
   s = mergeRemote(s, "items", { id: "i1", name: "A2", updated: "2026-01-01 10:00:03.000Z" });
   assert.equal(s.items.i1.name, "A2");
-  assert.equal(s.lastSync, "2026-01-01 10:00:03.000Z");
+  assert.equal(s.cursors.items, "2026-01-01 10:00:03.000Z");
 });
 
 test("tombstones (deleted) zijn onzichtbaar en tellen niet mee", () => {
@@ -80,6 +80,25 @@ test("kaarten: lokaal aanmaken, tombstone verbergt, oude opgeslagen staat zonder
   assert.deepEqual(visibleCards(s).map((c) => c.id), ["k2", "k1"]);
   s = enqueue(s, { collection: "cards", recordId: "k1", op: "update", data: { deleted: true } }, "m3");
   assert.deepEqual(visibleCards(s).map((c) => c.id), ["k2"]);
-  const oud = { lists: {}, items: {}, outbox: [], lastSync: null } as unknown as State;
+  const oud = { lists: {}, items: {}, outbox: [] } as unknown as State;
   assert.deepEqual(visibleCards(oud), []);
+});
+
+test("per-collectie cursor: items en lijsten beïnvloeden elkaar niet", () => {
+  let s = emptyState();
+  s = mergeRemote(s, "items", { id: "i1", name: "A", updated: "2026-01-01 10:00:09.000Z" });
+  s = mergeRemote(s, "lists", { id: "l1", name: "L", updated: "2026-01-01 10:00:01.000Z" });
+  assert.equal(s.cursors.items, "2026-01-01 10:00:09.000Z");
+  assert.equal(s.cursors.lists, "2026-01-01 10:00:01.000Z");
+});
+
+test("laatst gebruikt: nieuwste eerst, geen dubbels, verwijderde kaarten verdwijnen", () => {
+  let s = emptyState();
+  for (const id of ["a", "b", "c"]) s = mergeRemote(s, "cards", { id, name: id.toUpperCase() });
+  s = touchRecent(s, "a"); s = touchRecent(s, "b"); s = touchRecent(s, "a"); s = touchRecent(s, "c");
+  assert.deepEqual(s.recent, ["c", "a", "b"]);
+  assert.deepEqual(recentCards(s, 2).map((c) => c.id), ["c", "a"]);
+  s = mergeRemote(s, "cards", { id: "c", name: "C", deleted: true });
+  assert.deepEqual(recentCards(s).map((c) => c.id), ["a", "b"]);
+  assert.equal(touchRecent(s, "x", 3).recent.length, 3);
 });

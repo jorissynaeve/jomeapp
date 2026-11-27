@@ -24,3 +24,8 @@ const authStore = new AsyncAuthStore({
 
 export const pb = new PocketBase(API_URL, authStore);
 pb.autoCancellation(false); // meerdere gelijktijdige requests per collectie zijn normaal in de sync
+
+/** URL van een bestand (logo) dat bij een record hoort; `thumb` bv. "128x128" (server maakt en bewaart de verkleining). */
+export function fileUrl(collection: string, recordId: string, file: string, thumb?: string): string {
+  return `${API_URL}/api/files/${collection}/${recordId}/${encodeURIComponent(file)}${thumb ? `?thumb=${thumb}` : ""}`;
+}

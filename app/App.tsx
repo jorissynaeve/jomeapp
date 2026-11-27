@@ -7,6 +7,7 @@ import {
 import { openCount, sortedItems, visibleLists, type Rec } from "./src/core/model";
 import { pb } from "./src/pb";
 import { CardEditor, CardView, CardsScreen } from "./src/screens/Cards";
+import { HomeScreen } from "./src/screens/Home";
 import { hydrate, useStore } from "./src/store";
 import { confirm, s, useTheme, type Theme } from "./src/ui/shared";
 import {
@@ -34,15 +35,18 @@ export default function App() {
   }, [hydrated, authed]);
 
   return (
-    <SafeAreaView style={[s.fill, { backgroundColor: t.bg }]}>
-      <StatusBar style={t.bg === "#111418" ? "light" : "dark"} />
-      {!hydrated ? (
-        <View style={s.center}><ActivityIndicator /></View>
-      ) : !authed || needsLogin ? (
-        <LoginScreen t={t} />
-      ) : (
-        <Main t={t} />
-      )}
+    <SafeAreaView style={[s.fill, { backgroundColor: t.bg, alignItems: "center" }]}>
+      <StatusBar style={t.dark ? "light" : "dark"} />
+      {/* Telefoon-kolom: op tablet of pc blijft de app een nette, gecentreerde kolom */}
+      <View style={{ flex: 1, width: "100%", maxWidth: 520 }}>
+        {!hydrated ? (
+          <View style={s.center}><ActivityIndicator /></View>
+        ) : !authed || needsLogin ? (
+          <LoginScreen t={t} />
+        ) : (
+          <Main t={t} />
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -116,7 +120,7 @@ function LoginScreen({ t }: { t: Theme }) {
         <Text style={s.btnText}>{busy ? "Bezig…" : mode === "join" ? "Account maken" : "Aanmelden"}</Text>
       </Pressable>
       <Pressable style={{ marginTop: 16, alignItems: "center" }} onPress={() => { setErr(""); setPw(""); setPw2(""); setMode(mode === "join" ? "login" : "join"); }}>
-        <Text style={{ color: t.accent }}>{mode === "join" ? "Ik heb al een account" : "Ik heb een uitnodiging"}</Text>
+        <Text style={{ color: t.link }}>{mode === "join" ? "Ik heb al een account" : "Ik heb een uitnodiging"}</Text>
       </Pressable>
     </View>
   );
@@ -126,52 +130,47 @@ function LoginScreen({ t }: { t: Theme }) {
 type CardNav = null | { mode: "view"; id: string } | { mode: "edit"; id: string | null };
 
 function Main({ t }: { t: Theme }) {
-  const [tab, setTab] = useState<"lists" | "cards">("lists");
+  // Startscherm (hub) -> afdeling -> detail. Geen tabbalk: terug gaat altijd één niveau omhoog.
+  const [screen, setScreen] = useState<"home" | "lists" | "cards">("home");
   const [listId, setListId] = useState<string | null>(null);
   const [cardNav, setCardNav] = useState<CardNav>(null);
 
-  // Terug-knop (Android): één niveau omhoog.
   const goBack = (): boolean => {
-    if (cardNav?.mode === "edit") { setCardNav(cardNav.id ? { mode: "view", id: cardNav.id } : null); return true; }
-    if (cardNav) { setCardNav(null); return true; }
-    if (listId) { setListId(null); return true; }
-    return false;
+    if (screen === "cards") {
+      if (cardNav?.mode === "edit") { setCardNav(cardNav.id ? { mode: "view", id: cardNav.id } : null); return true; }
+      if (cardNav) { setCardNav(null); return true; }
+      setScreen("home"); return true;
+    }
+    if (screen === "lists") {
+      if (listId) { setListId(null); return true; }
+      setScreen("home"); return true;
+    }
+    return false; // op het startscherm: de terug-knop verlaat de app zoals gewoonlijk
   };
   useEffect(() => {
-    if (!listId && !cardNav) return;
+    if (screen === "home") return;
     const sub = BackHandler.addEventListener("hardwareBackPress", goBack);
     return () => sub.remove();
   });
 
-  const inDetail = tab === "lists" ? !!listId : !!cardNav;
+  const openCard = (id: string) => { setScreen("cards"); setCardNav({ mode: "view", id }); };
 
   return (
     <View style={s.fill}>
       <SyncBanner t={t} />
       <View style={s.fill}>
-        {tab === "lists" ? (
-          listId ? <ListScreen t={t} listId={listId} onBack={() => setListId(null)} /> : <ListsScreen t={t} onOpen={setListId} />
+        {screen === "home" ? (
+          <HomeScreen t={t} onLists={() => setScreen("lists")} onCards={() => { setCardNav(null); setScreen("cards"); }} onOpenCard={openCard} onLogout={() => void logout()} />
+        ) : screen === "lists" ? (
+          listId ? <ListScreen t={t} listId={listId} onBack={() => setListId(null)} /> : <ListsScreen t={t} onHome={() => setScreen("home")} onOpen={setListId} />
         ) : cardNav?.mode === "edit" ? (
-          <CardEditor
-            t={t} id={cardNav.id}
-            onCancel={goBack}
-            onDone={(id) => setCardNav(id ? { mode: "view", id } : null)}
-          />
+          <CardEditor t={t} id={cardNav.id} onCancel={goBack} onDone={(id) => setCardNav(id ? { mode: "view", id } : null)} />
         ) : cardNav?.mode === "view" ? (
           <CardView t={t} id={cardNav.id} onBack={() => setCardNav(null)} onEdit={() => setCardNav({ mode: "edit", id: cardNav.id })} />
         ) : (
-          <CardsScreen t={t} onOpen={(id) => setCardNav({ mode: "view", id })} onNew={() => setCardNav({ mode: "edit", id: null })} />
+          <CardsScreen t={t} onHome={() => setScreen("home")} onOpen={(id) => setCardNav({ mode: "view", id })} onNew={() => setCardNav({ mode: "edit", id: null })} />
         )}
       </View>
-      {!inDetail && (
-        <View style={{ flexDirection: "row", borderTopWidth: 1, borderColor: t.line, backgroundColor: t.card }}>
-          {([["lists", "Lijsten"], ["cards", "Kaarten"]] as const).map(([id, label]) => (
-            <Pressable key={id} style={{ flex: 1, alignItems: "center", paddingVertical: 14 }} onPress={() => setTab(id)}>
-              <Text style={{ color: tab === id ? t.accent : t.sub, fontWeight: tab === id ? "700" : "400", fontSize: 16 }}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
     </View>
   );
 }
@@ -191,7 +190,7 @@ function SyncBanner({ t }: { t: Theme }) {
 }
 
 // ---- lijsten -------------------------------------------------------------------------------------
-function ListsScreen({ t, onOpen }: { t: Theme; onOpen: (id: string) => void }) {
+function ListsScreen({ t, onHome, onOpen }: { t: Theme; onHome: () => void; onOpen: (id: string) => void }) {
   const { data } = useStore();
   const lists = useMemo(() => visibleLists(data), [data]);
   const [name, setName] = useState("");
@@ -205,12 +204,8 @@ function ListsScreen({ t, onOpen }: { t: Theme; onOpen: (id: string) => void }) 
 
   return (
     <View style={[s.fill, { padding: 16 }]}>
-      <View style={s.rowBetween}>
-        <Text style={[s.h1, { color: t.text }]}>Lijsten</Text>
-        <Pressable onPress={() => confirm("Afmelden", "Lokale gegevens op dit toestel worden gewist.", () => void logout())}>
-          <Text style={{ color: t.sub }}>Afmelden</Text>
-        </Pressable>
-      </View>
+      <Pressable onPress={onHome} hitSlop={12}><Text style={{ color: t.link, fontSize: 16 }}>‹ Start</Text></Pressable>
+      <Text style={[s.h1, { color: t.text }]}>Boodschappen</Text>
       <View style={s.addRow}>
         <TextInput
           style={[s.input, s.fill, { backgroundColor: t.card, color: t.text, borderColor: t.line, marginBottom: 0 }]}
@@ -257,7 +252,7 @@ function ListScreen({ t, listId, onBack }: { t: Theme; listId: string; onBack: (
   return (
     <KeyboardAvoidingView style={[s.fill, { padding: 16 }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={s.rowBetween}>
-        <Pressable onPress={onBack} hitSlop={12}><Text style={{ color: t.accent, fontSize: 16 }}>‹ Lijsten</Text></Pressable>
+        <Pressable onPress={onBack} hitSlop={12}><Text style={{ color: t.link, fontSize: 16 }}>‹ Lijsten</Text></Pressable>
         {done.length > 0 && (
           <Pressable onPress={() => confirm("Afgevinkte wissen", `${done.length} afgevinkte items verwijderen?`, () => clearChecked(listId))}>
             <Text style={{ color: t.sub }}>Afgevinkte wissen</Text>

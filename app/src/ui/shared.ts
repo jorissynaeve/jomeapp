@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Alert, Platform, StyleSheet, useColorScheme } from "react-native";
+import { useThemeMode } from "./themeStore";
 
 export function confirm(title: string, message: string, onYes: () => void) {
   if (Platform.OS === "web") {
@@ -10,18 +11,20 @@ export function confirm(title: string, message: string, onYes: () => void) {
 }
 
 export function useTheme() {
-  const dark = useColorScheme() === "dark";
+  const system = useColorScheme();
+  const mode = useThemeMode();
+  const dark = mode === "system" ? system === "dark" : mode === "dark";
   return useMemo(
-    () => ({
-      bg: dark ? "#111418" : "#f5f6f8",
-      card: dark ? "#1c2128" : "#ffffff",
-      text: dark ? "#e8eaed" : "#14181d",
-      sub: dark ? "#9aa4af" : "#5f6b76",
-      line: dark ? "#2b323b" : "#e1e5ea",
-      accent: "#1a7f5a",
-      warn: "#b45309",
-      danger: "#c0392b",
-    }),
+    () =>
+      dark
+        ? {
+            dark, bg: "#0f1720", card: "#16212d", text: "#eef2f6", sub: "#8fa0b2", line: "#243446",
+            accent: "#1a7f5a", link: "#34d399", warn: "#b45309", danger: "#f87171", tile: "#16212d",
+          }
+        : {
+            dark, bg: "#f5f6f8", card: "#ffffff", text: "#14181d", sub: "#5f6b76", line: "#e1e5ea",
+            accent: "#1a7f5a", link: "#1a7f5a", warn: "#b45309", danger: "#c0392b", tile: "#ffffff",
+          },
     [dark],
   );
 }
