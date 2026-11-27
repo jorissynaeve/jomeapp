@@ -10,6 +10,9 @@ services:
     # PB_BIND=172.17.0.1 (Docker-brug), want nginx draait zelf in een container en bereikt de host via dat adres.
     ports:
       - "${PB_BIND:-127.0.0.1}:${PB_PORT:-8090}:8090"
+    environment:
+      # Basisadres voor de uitnodigingslinks (lokaal: JOME_BASE_URL=http://localhost:8090)
+      JOME_BASE_URL: ${JOME_BASE_URL:-https://jomeapp.jorissynaeve.be}
     volumes:
       - pb_data:/pb_data
     mem_limit: 256m

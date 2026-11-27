@@ -8,7 +8,7 @@ import { openCount, sortedItems, visibleLists, type Rec } from "./src/core/model
 import { pb } from "./src/pb";
 import { getSnapshot, hydrate, subscribe, useStore } from "./src/store";
 import {
-  addItem, addList, clearChecked, deleteItem, deleteList, login, logout, startSync, stopSync, syncNow, toggleItem,
+  addItem, addList, clearChecked, deleteItem, deleteList, join, login, logout, startSync, stopSync, syncNow, toggleItem,
 } from "./src/sync";
 
 // ---- helpers ---------------------------------------------------------------------------------
@@ -72,35 +72,75 @@ export default function App() {
 }
 
 // ---- login -----------------------------------------------------------------------------------
+/** Web: de uitnodigingscode uit de link (?invite=...). Op de Android-app plak je de code of de hele link zelf. */
+function inviteFromUrl(): string {
+  if (Platform.OS !== "web") return "";
+  try { return new URLSearchParams((globalThis as any).location?.search ?? "").get("invite") ?? ""; } catch { return ""; }
+}
+/** Accepteert een kale code of een volledige uitnodigingslink. */
+function extractCode(input: string): string {
+  const m = input.match(/[?&]invite=([A-Za-z0-9]+)/);
+  return (m ? m[1] : input).trim();
+}
+
 function LoginScreen({ t }: { t: Theme }) {
+  const [code, setCode] = useState(inviteFromUrl());
+  const [mode, setMode] = useState<"login" | "join">(code ? "join" : "login");
   const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
   const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const field = [s.input, { backgroundColor: t.card, color: t.text, borderColor: t.line }];
 
   const submit = async () => {
-    setBusy(true); setErr("");
-    try { await login(email, pw); }
-    catch (e: any) { setErr(e?.status === 400 ? "E-mail of wachtwoord klopt niet." : e?.message ?? "Aanmelden mislukt (geen verbinding?)."); }
-    finally { setBusy(false); }
+    setErr("");
+    if (mode === "join") {
+      if (pw.length < 8) return setErr("Het wachtwoord moet minstens 8 tekens hebben.");
+      if (pw !== pw2) return setErr("De twee wachtwoorden zijn niet gelijk.");
+    }
+    setBusy(true);
+    try {
+      if (mode === "join") {
+        await join(extractCode(code), pw, name.trim());
+        // code uit het adres halen zodat een herlaad niet opnieuw het uitnodigingsscherm toont
+        if (Platform.OS === "web") (globalThis as any).history?.replaceState(null, "", (globalThis as any).location.pathname);
+      } else {
+        await login(email, pw);
+      }
+    } catch (e: any) {
+      setErr(e?.status === 400 ? "E-mail of wachtwoord klopt niet." : e?.message ?? "Mislukt (geen verbinding?).");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <View style={[s.center, { padding: 24 }]}>
       <Text style={[s.h1, { color: t.text }]}>JomeApp</Text>
-      <TextInput
-        style={[s.input, { backgroundColor: t.card, color: t.text, borderColor: t.line }]}
-        placeholder="E-mail" placeholderTextColor={t.sub} autoCapitalize="none" keyboardType="email-address"
-        value={email} onChangeText={setEmail}
-      />
-      <TextInput
-        style={[s.input, { backgroundColor: t.card, color: t.text, borderColor: t.line }]}
-        placeholder="Wachtwoord" placeholderTextColor={t.sub} secureTextEntry
-        value={pw} onChangeText={setPw} onSubmitEditing={submit}
-      />
+      {mode === "join" ? (
+        <>
+          <Text style={{ color: t.sub, marginBottom: 12 }}>Welkom! Kies je naam en een wachtwoord om je account te maken.</Text>
+          {!inviteFromUrl() && (
+            <TextInput style={field} placeholder="Uitnodigingscode of -link" placeholderTextColor={t.sub} autoCapitalize="none" value={code} onChangeText={setCode} />
+          )}
+          <TextInput style={field} placeholder="Je naam" placeholderTextColor={t.sub} value={name} onChangeText={setName} />
+          <TextInput style={field} placeholder="Wachtwoord (minstens 8 tekens)" placeholderTextColor={t.sub} secureTextEntry value={pw} onChangeText={setPw} />
+          <TextInput style={field} placeholder="Wachtwoord nogmaals" placeholderTextColor={t.sub} secureTextEntry value={pw2} onChangeText={setPw2} onSubmitEditing={submit} />
+        </>
+      ) : (
+        <>
+          <TextInput style={field} placeholder="E-mail" placeholderTextColor={t.sub} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
+          <TextInput style={field} placeholder="Wachtwoord" placeholderTextColor={t.sub} secureTextEntry value={pw} onChangeText={setPw} onSubmitEditing={submit} />
+        </>
+      )}
       {!!err && <Text style={{ color: t.danger, marginBottom: 8 }}>{err}</Text>}
       <Pressable style={[s.btn, { backgroundColor: t.accent }]} onPress={submit} disabled={busy}>
-        <Text style={s.btnText}>{busy ? "Bezig…" : "Aanmelden"}</Text>
+        <Text style={s.btnText}>{busy ? "Bezig…" : mode === "join" ? "Account maken" : "Aanmelden"}</Text>
+      </Pressable>
+      <Pressable style={{ marginTop: 16, alignItems: "center" }} onPress={() => { setErr(""); setPw(""); setPw2(""); setMode(mode === "join" ? "login" : "join"); }}>
+        <Text style={{ color: t.accent }}>{mode === "join" ? "Ik heb al een account" : "Ik heb een uitnodiging"}</Text>
       </Pressable>
     </View>
   );

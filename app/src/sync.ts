@@ -2,7 +2,7 @@ import NetInfo from "@react-native-community/netinfo";
 import { AppState } from "react-native";
 import { ClientResponseError } from "pocketbase";
 import { ack, enqueue, mergeRemote, newId, removeRemote, type CollectionName, type Rec } from "./core/model";
-import { pb } from "./pb";
+import { API_URL, pb } from "./pb";
 import { getSnapshot, resetAll, setData, setFlags } from "./store";
 
 const COLLECTIONS: CollectionName[] = ["lists", "items"];
@@ -146,6 +146,23 @@ export async function login(email: string, password: string) {
     throw new Error("Dit account is nog aan geen huishouden gekoppeld.");
   }
   setFlags({ needsLogin: false });
+}
+
+/** Uitnodiging inwisselen: de server maakt het account aan, daarna meteen aanmelden. */
+export async function join(code: string, password: string, name: string) {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/jome/join`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, password, name }),
+    });
+  } catch {
+    throw new Error("Geen verbinding met de server.");
+  }
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.message || "De uitnodiging kon niet gebruikt worden.");
+  await login(String(json.email), password);
 }
 
 export async function logout() {
