@@ -1,0 +1,25 @@
+services:
+  pocketbase:
+    build: .
+    image: jomeapp-pocketbase:${TAG:-latest}
+    container_name: jomeapp-pocketbase
+    restart: unless-stopped
+    # Alleen lokaal bereikbaar: nginx / Cloudflare Tunnel is de enige publieke ingang.
+    ports:
+      - "127.0.0.1:${PB_PORT:-8090}:8090"
+    volumes:
+      - pb_data:/pb_data
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8090/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  pb_data:

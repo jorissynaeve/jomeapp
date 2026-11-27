@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "JomeApp",
+    "slug": "jomeapp",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "be.jorissynaeve.jomeapp"
+    },
+    "android": {
+      "package": "be.jorissynaeve.jomeapp",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "JomeApp",
+      "shortName": "Jome",
+      "backgroundColor": "#f5f6f8",
+      "themeColor": "#1a7f5a"
+    }
+  }
+}

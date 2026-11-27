@@ -1,0 +1,62 @@
+# JomeApp – technisch plan
+
+Gezinsapp voor 2 volwassenen (Android + iPhone). Zie `functioneel.md` voor het doel.
+Besluiten uit de discussie: Expo (TypeScript) als één codebase, PocketBase als backend, iPhone als PWA, Android als APK, ICS voor de agenda, Jenkins deployt de backend.
+
+## Structuur
+
+```
+backend/   PocketBase (Docker): schema-migraties, hooks, serveert ook de PWA (pb_public)
+app/       Expo-app (React Native + web)
+  src/core/    pure logica + tests (outbox, merge, selectors)
+  src/pb.ts    PocketBase-client (auth in AsyncStorage)
+  src/store.ts lokale staat, persistentie, React-hook
+  src/sync.ts  lokale acties, outbox legen, ophalen, realtime
+Jenkinsfile test -> web-build -> deploy
+```
+
+## Hoe het werkt (offline-first)
+
+- Elke actie past eerst de **lokale staat** aan en zet een **mutatie in de outbox** (opgeslagen op het toestel). De UI wacht nooit op het netwerk.
+- Een lus verstuurt de outbox **één voor één, in volgorde**. Opeenvolgende updates op hetzelfde record worden samengevoegd (afvinken en weer uitvinken = 1 request), behalve voor de mutatie die al onderweg is.
+- **Ids worden op de client gemaakt** (15 tekens, PocketBase-formaat). Een create die opnieuw aankomt geeft `validation_not_unique` en telt als geslaagd, dus herhalen is veilig.
+- **Verwijderen = `deleted: true`** (tombstone), zodat een offline wijziging niets kan laten herleven. Opruiming van oude tombstones komt later als hook.
+- **Conflicten:** de laatste wijziging die op de server aankomt wint, per veld (dubbel afvinken is dus geen probleem). Server-data die binnenkomt overschrijft nooit een lokale wijziging die nog in de outbox staat.
+- **Live:** PocketBase-realtime (SSE) + vangnet: ophalen elke 30 s, bij terug naar de app en bij herstel van verbinding. Ophalen gebruikt de server-`updated` als cursor (geen klokverschil).
+- Foutafhandeling per mutatie: netwerk/5xx/429 -> later opnieuw; 401 -> opnieuw aanmelden; 400/403/404 -> mutatie weggooien zodat de wachtrij niet blijft hangen.
+
+## Beveiligingsmodel (getest)
+
+`backend/pb_migrations/1700000001_init_lists.js`. Gebruiker -> één `household`; alle regels vergelijken `@request.auth.household` met het huishouden van het record. Geen open registratie. Huishouden/gebruiker van een record kan niet gewijzigd worden. `backend/scripts/test-rules.mjs` controleert 16 gevallen (ook: item op een lijst van een ander huishouden is geweigerd).
+
+## Lokaal draaien
+
+```bash
+cd backend
+docker compose up -d --build
+docker exec jomeapp-pocketbase /pb/pocketbase superuser upsert ADMIN@LOKAAL WACHTWOORD --dir=/pb_data
+PB_ADMIN_EMAIL=... PB_ADMIN_PASS=... node scripts/seed.mjs "Familie" "mail1@x.be:Naam1:wachtwoord1" "mail2@x.be:Naam2:wachtwoord2"
+# app: bouw de web-versie en kopieer ze naar backend/pb_public, of start Expo apart:
+cd ../app && npm install && npx expo start      # EXPO_PUBLIC_API_URL=http://<pc-ip>:8090 voor een toestel
+node --test src/core/model.test.ts              # unit-tests van de offline-kern
+```
+
+Op Git Bash (Windows): zet `MSYS_NO_PATHCONV=1` voor `docker exec`-commando's met paden.
+
+## Nog te doen voor fase 1 is "af"
+
+1. **Domein + nginx/tunnel** voor de PocketBase (bv. `jome.<jouwdomein>`), met `EXPO_PUBLIC_API_URL` in `app/eas.json` ingevuld. Poort 8090 is bewust alleen op `127.0.0.1` gebonden.
+2. ~~PWA-installeerbaarheid~~ **gedaan (2026-11-27):** `app/public/` bevat `index.html` (eigen sjabloon met manifest- en iOS-tags), `manifest.json`, iconen (gegenereerd, groen met vinkje) en `sw.js`. Service worker: shell-cache, netwerk eerst met 3 s-terugval op de cache bij lie-fi, `/api/` en `/_/` worden niet onderschept, verouderde `/_expo/`-bestanden worden bij elke geslaagde navigatie opgeruimd. In Chrome getest: registratie, cache-inhoud en koude start met gestopte server (app toont lokale data + "Geen verbinding"). **Niet getest:** daadwerkelijk installeren op Android-Chrome en "Zet op beginscherm" op iPhone/Safari (iOS ondersteunt alleen over HTTPS, dus pas na de uitrol met domein). Controleer op iPhone ook dat de sessie en lokale data na sluiten en heropenen bewaard blijven.
+3. **Test op echte toestellen.** In een desktopbrowser tegen lokale PocketBase is doorlopen (2026-11-27): inloggen, bestaande lijst laden, items toevoegen, afvinken (met juiste `checked_by` op de server), offline toevoegen met banner en automatische sync na herstel, en een wijziging van de partner die vanzelf verschijnt (niet uitgesplitst of dat via realtime of via de 30 s-poll kwam). **Nog niet getest:** Android-APK, iPhone/Safari-PWA, twee echte toestellen tegelijk, en echt offline gaan in de browser (er is een stopgezette server gebruikt).
+4. **Jenkins:** repo + remote nodig; jenkins-gebruiker in groep `docker`; eenmalig de PocketBase-superuser aanmaken op de server; eerste deploy.
+5. **Accounts aanmaken** met `seed.mjs` (uitnodigingscode + passkey/PIN komt later; nu e-mail + wachtwoord, het toestel blijft aangemeld).
+6. **Back-up** van het volume `pb_data` (SQLite-bestand) naar buiten de server.
+7. **Android-APK** via `eas build -p android --profile preview` (Expo-account nodig, gratis niveau volstaat om te starten).
+
+## Bekende beperkingen / keuzes
+
+- Opslag op het toestel = `AsyncStorage` met de volledige staat als JSON. Volstaat voor honderden items en werkt op web én native. Bij duizenden records of bij trage opslag: overstappen op SQLite.
+- Afmelden wist de lokale staat, **inclusief nog niet verzonden wijzigingen**.
+- Tokens staan in `AsyncStorage` (niet in Keychain/Keystore); acceptabel voor 2 gebruikers, te verbeteren met `expo-secure-store` op native.
+- `npm audit` meldt 3 matige kwetsbaarheden (`minimatch` via `expo` -> `@expo/fingerprint`). Dat zijn bouw-/tooling-afhankelijkheden van Expo zelf; `--force` zou Expo downgraden en is niet aangeraden. Opnieuw bekijken bij een volgende Expo-versie.
+- PocketBase `v0.40.6`, vastgepind in `backend/Dockerfile` met controle van de checksum.
